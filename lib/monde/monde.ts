@@ -261,14 +261,17 @@ export async function lever(toile: HTMLCanvasElement, calme: boolean, pret: () =
     return auCadre(oeil[0]! + dir[0]! * t, oeil[2]! + dir[2]! * t);
   };
 
-  let boucle = 0, dernier = 0, tic = 0, fini = false, somme = 0, comptes = 0, premier = true;
+  let boucle = 0, dernier = 0, tic = 0, fini = false, somme = 0, comptes = 0, lents = 0, premier = true;
   const image_ = (t: number) => {
     if (fini) return;
     boucle = requestAnimationFrame(image_);
     if (calme && !voeu.neuf && !premier) return;
-    const ecart = t - tic; tic = t;
+    const ecart = tic ? t - tic : 0; tic = t;
     // La définition s'ajuste seule à la machine ; rien ne disparaît de l'image.
-    if (!calme && ecart < 2000 && !premier) {
+    if (!calme && ecart && !premier) {
+      // Des images de presque une seconde ou plus, coup sur coup : cette machine n'a pas de vraie carte graphique. On n'attend pas la moyenne, la page doit répondre.
+      lents = ecart > 900 ? lents + 2 : ecart > 300 ? lents + 1 : 0;
+      if (lents >= 4) { if (ecart > 900 || finesse <= 0.5) { calme = true; voeu.neuf = true; } finesse = 0.5; lents = somme = comptes = 0; }
       somme += ecart; comptes++;
       if (comptes === 24 || (somme > 1500 && comptes > 3)) {
         const m = somme / comptes;
@@ -287,7 +290,7 @@ export async function lever(toile: HTMLCanvasElement, calme: boolean, pret: () =
     if (premier) { premier = false; pret(); }
   };
   const bouge = (e: PointerEvent) => { if (e.pointerType === "mouse") souris = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; };
-  const cache = () => { cancelAnimationFrame(boucle); dernier = 0; if (!document.hidden && !fini) { voeu.neuf = true; boucle = requestAnimationFrame(image_); } };
+  const cache = () => { cancelAnimationFrame(boucle); dernier = tic = lents = 0; if (!document.hidden && !fini) { voeu.neuf = true; boucle = requestAnimationFrame(image_); } };
   const redim = () => { voeu.neuf = true; };
   addEventListener("pointermove", bouge, { passive: true }); addEventListener("resize", redim); document.addEventListener("visibilitychange", cache);
   boucle = requestAnimationFrame(image_);
