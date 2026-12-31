@@ -63,7 +63,7 @@ export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, mo
   const aller = useCallback((p: Phase) => { setPhase(p); setErreur(null); enPhase?.(p); }, [enPhase]);
   const relire = useCallback(() => armoire.lire().then(setGardees, () => {}), [armoire]);
   useEffect(() => { void relire(); }, [relire]);
-  useEffect(() => { titre.current?.focus({ preventScroll: true }); }, [phase]);
+  useEffect(() => { titre.current?.focus({ preventScroll: true }); titre.current?.closest(".carnet-page")?.scrollTo({ top: 0 }); }, [phase]);
   useEffect(() => { liste.current?.lastElementChild?.scrollIntoView({ block: "nearest" }); }, [gestes]);
   useEffect(() => () => { cesser.current?.(); arret.current?.abort(); }, []);
 

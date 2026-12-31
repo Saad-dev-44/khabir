@@ -14,7 +14,7 @@ try {
       const p = await nav.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
       await p.goto(`http://localhost:${port}${chemin}`);
       await p.locator(".monde[data-pret]").waitFor({ state: "attached", timeout: 60_000 });
-      await p.addStyleTag({ content: "body>:not(.monde){visibility:hidden!important}.scene::before{opacity:0!important}" });
+      await p.addStyleTag({ content: "body>:not(.monde){opacity:0!important}" });
       await p.waitForTimeout(1200);
       await p.screenshot({ path: `${sortie}/vue-${nom}${suffixe}.png` });
       await p.close();

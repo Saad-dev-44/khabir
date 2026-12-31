@@ -28,7 +28,7 @@ export default function Page() {
           </div>
         </div>
         <picture>
-          <source media="(max-width:900px)" srcSet="/captures/montrer-h.webp" width={748} height={896} />
+          <source media="(max-width:600px)" srcSet="/captures/montrer-h.webp" width={748} height={896} />
           <img src="/captures/montrer.webp" width={2000} height={1252} loading="lazy" decoding="async" alt="L'outil à la fin de la tâche : les factures saisies dans le site de comptabilité, et le bilan ligne par ligne à côté." />
         </picture>
       </section>

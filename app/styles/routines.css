@@ -1,5 +1,5 @@
 /* Les routines : une délégation à signer, puis une journée qui se déroule sans vous. */
-.routines{min-height:calc(100dvh - var(--haut));padding:12px var(--bord) 48px;display:grid;grid-template-columns:minmax(0,760px) minmax(0,1fr);gap:24px clamp(24px,5vw,90px);align-items:start}
+.routines{min-height:calc(100dvh - var(--haut));padding:12px var(--bord) 48px;display:grid;grid-template-columns:minmax(0,46rem) minmax(270px,1fr);gap:24px clamp(24px,5vw,90px);align-items:start}
 .delegation{background:var(--papier);color:var(--nuit);border-radius:4px;box-shadow:var(--pile);padding:clamp(22px,2.6vw,40px)}
 .delegation h1{font-size:clamp(2rem,3vw,2.9rem)}.delegation h1 span{display:inline-block}.delegation h1+p{margin-top:12px;font-size:1.1rem;color:var(--gris);max-width:52ch}
 .delegation ol{list-style:none;margin:20px 0 0}.delegation li{padding:14px 0 12px;border-top:1px solid var(--filet)}
@@ -12,9 +12,9 @@
 .toujours{border-top:1px solid var(--filet);width:100%;padding-top:10px;flex-wrap:wrap}.toujours input{flex:1;min-width:200px;min-height:44px;border:1px solid #8b92b4;border-radius:8px;padding:8px 11px}
 .routines-note{color:var(--gris);font-size:.95rem;line-height:1.42;margin-top:10px;max-width:68ch}
 .signer-bas{position:sticky;bottom:0;background:#fff;display:flex;align-items:center;gap:20px;margin:14px calc(clamp(22px,2.6vw,40px)*-1) calc(clamp(22px,2.6vw,40px)*-1);padding:10px clamp(22px,2.6vw,40px) 18px;border-top:2px solid var(--nuit);border-radius:0 0 4px 4px}.signer-bas .trace{width:170px;flex:none}.signer-bas .encre{flex:1;font-size:1.14rem;padding:17px 20px}
-.propre{align-self:end;justify-self:end;position:sticky;bottom:48px;max-width:360px;background:#fff;color:var(--nuit);border-radius:4px;box-shadow:var(--pile);padding:24px 26px 28px;display:grid;gap:12px;justify-items:start}.propre h2{font-size:1.9rem}
+.propre{align-self:end;justify-self:end;position:sticky;bottom:48px;max-width:23rem;background:#fff;color:var(--nuit);border-radius:4px;box-shadow:var(--pile);padding:24px 26px 28px;display:grid;gap:12px;justify-items:start}.propre h2{font-size:1.9rem}
 
-.encours{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:22px clamp(18px,2.4vw,40px)}
+.encours{grid-template-columns:minmax(0,1fr) minmax(0,28rem);gap:22px clamp(18px,2.4vw,40px)}
 .cadran{grid-column:1/-1;position:sticky;z-index:5;top:calc(var(--haut) - 4px);display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;padding:12px 22px 16px;background:#fff;color:var(--nuit);border-radius:4px;box-shadow:var(--pile);overflow:hidden}
 .cadran h1{font-size:clamp(2.6rem,4.6vw,4.4rem);font-variant-numeric:tabular-nums;letter-spacing:-.045em;color:var(--encre2)}.cadran h1:focus{outline:0}
 .cadran p{flex:1 1 280px;font-size:1.1rem;line-height:1.3}
@@ -23,10 +23,10 @@
 .encours h2{font-size:clamp(1.7rem,2.3vw,2.2rem)}
 .arrivees{grid-column:1;grid-row:2;min-height:340px}.attente{grid-column:2;grid-row:2;display:grid;gap:16px}
 .arrivees>ol{list-style:none;margin-top:12px}.arrivees>ol>li{border-top:1px solid var(--filet);animation:glisser .45s var(--calme)}
-.arrivees summary{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;padding:13px 0;list-style:none;line-height:1.36}.arrivees summary::-webkit-details-marker{display:none}
+.arrivees summary{display:grid;grid-template-columns:3.3rem minmax(0,1fr) auto;gap:4px 14px;padding:13px 0;list-style:none;line-height:1.36}.arrivees summary::-webkit-details-marker{display:none}
 .arrivees summary time{color:var(--gris);font-variant-numeric:tabular-nums}.arrivees summary span{color:var(--gris)}.arrivees summary strong{display:block;color:var(--nuit);font-size:1.06rem}.arrivees summary em{font-style:normal;font-weight:660;color:var(--gris)}.arrivees summary:hover strong{text-decoration:underline;text-underline-offset:4px}
 [data-etat=seul]>details>summary em,[data-etat=signe]>details>summary em{color:var(--encre)}[data-etat=attend]>details>summary em{color:var(--alerte)}
-.dedans{padding:2px 0 18px 66px;line-height:1.42}.dedans h3{font-size:1rem;margin:12px 0 5px}.dedans ul{list-style:none;display:grid;gap:5px}.dedans b{font-weight:660}.dedans pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--gris);background:#f4f5fb;border-radius:5px;padding:11px 14px;margin:6px 0}
+.dedans{padding:2px 0 18px 4.1rem;line-height:1.42}.dedans h3{font-size:1rem;margin:12px 0 5px}.dedans ul{list-style:none;display:grid;gap:5px}.dedans b{font-weight:660}.dedans pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--gris);background:#f4f5fb;border-radius:5px;padding:11px 14px;margin:6px 0}
 .attente-vide{color:var(--gris)}.attente .bon{background:#f4f5fb;box-shadow:none;padding:18px}.attente .bon[data-danger]{background:#fdeef0}.bon-raison{margin-top:8px;line-height:1.4}.attente .bon dl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .bon-champ{display:grid;gap:5px;font-weight:620;margin-bottom:8px}.bon-champ input{min-height:44px;border:1.5px solid #8b92b4;border-radius:8px;padding:8px 11px;background:#fff;font-weight:400}
 .attente .bon-actions .encre{flex:1 1 60%}
@@ -40,3 +40,6 @@
 @media (max-width:480px){.delegation h1{font-size:1.72rem}.delegation input[type=number]{min-height:36px}}
 /* Écran bas : les trois routines doivent se voir avant de signer. */
 @media (min-width:1001px) and (max-height:760px){.routines{padding-top:8px}.delegation{padding-top:18px}.delegation h1{font-size:2rem}.delegation h1+p{margin-top:6px;font-size:1rem}.delegation ol{margin-top:10px}.delegation li{padding:5px 0 6px}.delegation li p{line-height:1.5;font-size:.96rem}.delegation label{min-height:34px}.signer-bas{padding-block:6px 10px}.signer-bas .trace{width:120px}}
+@media (max-width:560px){.cadran .actions{width:100%;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:0 8px}.cadran .actions button{font-size:.92rem;padding:8px 4px;letter-spacing:-.01em}.cadran .actions button:not(.lien){padding-inline:10px}}
+@media (max-width:360px){.cadran .actions{grid-template-columns:auto auto}}
+@media (max-height:520px){.cadran{position:static}.signer-bas{padding-block:6px}}

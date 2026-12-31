@@ -15,7 +15,9 @@ export default function Signature({ demande: d, decision, trancher, paraphe }: {
     // On amène le lecteur au bon à signer, sans voler la main à quelqu'un qui écrit.
     const champ = document.activeElement;
     if (actif && !(champ instanceof HTMLInputElement && champ.value)) titre.current?.focus({ preventScroll: true });
-    if (actif) titre.current?.closest(".bon")?.scrollIntoView({ block: "start" });
+    // Sans l'animation d'arrivée le temps de la mesure : elle décalait le défilement, et la question restait à moitié cachée.
+    const bon = titre.current?.closest<HTMLElement>(".bon");
+    if (actif && bon) { bon.style.animation = "none"; bon.scrollIntoView({ block: "start" }); bon.style.animation = ""; }
   }, [actif, d]);
 
   if (!trancher) {

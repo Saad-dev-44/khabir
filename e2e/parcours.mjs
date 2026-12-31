@@ -192,11 +192,30 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByRole("link", { name: "Projet", exact: true }).click();
     await p.getByRole("heading", { level: 1, name: /De la démonstration/ }).waitFor();
     await photo(p, "13-projet", { fullPage: true });
-    await p.setViewportSize({ width: 390, height: 844 });
-    for (const u of ["/montrer", "/routines", "/dossier", "/verifier", "/gains", "/atelier", "/"]) {
-      await p.goto(SANS + u);
-      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de débordement sur ${u}`);
-    }
+    // Du plus petit téléphone au très grand écran, debout et couché : rien ne sort de la page.
+    await Promise.all(["/montrer", "/routines", "/dossier", "/verifier", "/gains", "/atelier", "/", "/rien"].map(async (u) => {
+      const q = await p.context().newPage();
+      await q.goto(SANS + u);
+      for (const [width, height] of [[320, 568], [360, 740], [390, 844], [667, 375], [768, 1024], [844, 390], [1024, 768], [1180, 820], [1366, 768], [2560, 1440]]) {
+        await q.setViewportSize({ width, height });
+        const large = await q.evaluate(() => document.documentElement.scrollWidth);
+        assert.ok(large <= width, `${u} déborde à ${width} px : ${large}`);
+      }
+      await q.close();
+    }));
+  },
+  async "le menu d'un téléphone"() {
+    const p = await ouvrir({ viewport: { width: 360, height: 740 } }, "/");
+    const menu = p.getByRole("button", { name: "Menu" });
+    assert.equal(await p.getByRole("link", { name: /^Gains/ }).count(), 0, "replié, le menu ne se lit pas");
+    await menu.click();
+    await p.keyboard.press("Escape");
+    await menu.waitFor();
+    await menu.click();
+    await p.getByRole("link", { name: /^Gains/ }).click();
+    await p.waitForURL("**/gains");
+    await menu.waitFor();
+    await p.getByRole("heading", { name: "Complétez avec vos chiffres." }).waitFor();
   },
   async [VILLE]() {
     const p = await ouvrir({ reducedMotion: "no-preference", viewport: { width: 1100, height: 700 } }, "/", nav3d);

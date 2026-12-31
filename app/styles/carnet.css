@@ -1,6 +1,6 @@
 /* Montrer : le site à gauche, le carnet de consignes à droite. Le carnet est aussi le panneau de l'extension. */
-.montrer{height:calc(100dvh - var(--haut));min-height:560px;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:0 20px;padding:8px clamp(14px,1.6vw,36px) 22px;max-width:1880px;margin:0 auto}
-@media (min-width:901px){:root:has(.montrer) .entete{padding-inline:clamp(14px,1.6vw,36px)}}
+.montrer{height:calc(100dvh - var(--haut));min-height:560px;display:grid;grid-template-columns:minmax(0,1fr) 27.5rem;gap:0 20px;padding:8px var(--bord2) 22px}
+@media (min-width:901px){:root:has(.montrer) .entete{padding-inline:var(--bord2)}}
 .bascule{display:none}
 .carnet-colonne{min-height:0;display:flex;background:var(--papier);color:var(--nuit);border-radius:5px;box-shadow:var(--pile)}
 .carnet-colonne>*{flex:1;min-width:0}
@@ -52,8 +52,8 @@
 /* Pendant la démonstration, les étiquettes restent sous le site. */
 .montrer:has([data-phase=montre]) .bascule{display:none}.montrer:has([data-phase=montre]) .plan{visibility:visible;position:relative;inset:auto;z-index:0;border-radius:5px}.montrer:has([data-phase=montre]) .carnet-colonne{flex:0 0 47%;border-radius:5px;margin-top:10px}
 .carnet-page{padding:20px 16px 16px}.carnet-page>.actions{margin:auto -16px -16px;padding:10px 16px 12px;bottom:-16px}.carnet-page :is(select,textarea,input){font-size:16px}
-.montrer [data-phase=montre].carnet-page{padding:14px 14px 10px;gap:9px}.montrer [data-phase=montre] h2{font-size:1.35rem}.montrer [data-phase=montre] .carnet-aide{font-size:.9rem;line-height:1.3}.montrer [data-phase=montre] .vu{flex:none!important;min-height:0;padding:9px 12px}.montrer [data-phase=montre] .vu h3,.montrer [data-phase=montre] .vu li:not(:last-child){display:none}.montrer [data-phase=montre] .vu:not(:has(li)){display:none}.montrer [data-phase=montre].carnet-page>.actions{bottom:-10px;margin:auto -14px -10px;padding:6px 14px 8px}.montrer [data-phase=montre]>.actions .encre{min-height:44px;padding:10px 18px}
-.second{display:none!important}}
+.montrer [data-phase=montre].carnet-page{padding:14px 14px 10px;gap:9px}.montrer [data-phase=montre] h2{font-size:1.35rem}.montrer [data-phase=montre] .carnet-aide{font-size:.9rem;line-height:1.3}.montrer [data-phase=montre] .vu{flex:none!important;min-height:0;padding:9px 12px}.montrer [data-phase=montre] .vu h3,.montrer [data-phase=montre] .vu li:not(:last-child){display:none}.montrer [data-phase=montre] .vu:not(:has(li)){display:none}.montrer [data-phase=montre].carnet-page>.actions{bottom:-10px;margin:auto -14px -10px;padding:6px 14px 8px}.montrer [data-phase=montre]>.actions .encre{min-height:44px;padding:10px 18px}}
 .visite{position:fixed;z-index:15;left:50%;translate:-50% 0;bottom:34px;display:flex;align-items:center;gap:16px;background:var(--nuit);color:#fff;border-radius:9px;padding:8px 8px 8px 20px;font-weight:600;box-shadow:0 16px 40px rgb(2 4 30/.5);white-space:nowrap}.visite button{border-color:rgb(255 255 255/.5)}.visite button:hover{background:rgb(255 255 255/.14)!important}
 @media (max-width:900px){.visite{bottom:auto;top:calc(var(--haut) + 2px);padding:4px 4px 4px 14px;font-size:.92rem}}
 .avance small::first-letter{text-transform:uppercase}
+@media (max-height:520px){.montrer{height:calc(100dvh - var(--haut) + 4px);min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 10px;padding:0 8px 8px}.montrer .bascule{display:none}.montrer .plan{position:relative!important;inset:auto!important;visibility:visible!important;z-index:0!important;border-radius:5px}.montrer .carnet-colonne{display:flex!important;margin:0!important;border-radius:5px}.montrer .navigateur{inset:6px 6px 0}.montrer .carnet-page{padding-top:14px;gap:10px}.montrer .carnet-page h2{font-size:1.5rem}}

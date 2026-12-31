@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { type Constat, type ProcesVerbal, type Verification, sceller, verifier } from "@/lib/proces-verbal";
 import { lireParaphe } from "@/lib/memoire";
@@ -42,6 +42,9 @@ export default function Verifier() {
   const [erreur, setErreur] = useState<string | null>(null);
   useEffect(() => { demander({ verdict: vu?.verdict === "intact" || vu?.verdict === "modifie" ? vu.verdict : null }); }, [vu]);
   useEffect(() => { ecrire(lireParaphe() ?? EXEMPLE_CHEMINS, false); }, []);
+  // Le verdict doit se voir : sur un téléphone, la page peut être descendue plus bas que lui.
+  const verdict = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (vu || erreur) verdict.current?.scrollIntoView({ block: "nearest" }); }, [vu, erreur]);
   const [survol, setSurvol] = useState(false);
   const [original, setOriginal] = useState<ProcesVerbal | null>(null);
   const juger = async (pv: ProcesVerbal) => setVu({ pv, verdict: await verifier(pv) });
@@ -60,7 +63,7 @@ export default function Verifier() {
       <div className="controle" data-heure={vu?.verdict === "intact" ? "jour" : "nuit"}>
         <div className={`oculus ${survol ? "survol" : ""} ${vu?.verdict ?? ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
           onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
-          {(vu || erreur) && <div role="status">{vu ? <><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></> : <p className="erreur-texte">{erreur}</p>}</div>}
+          {(vu || erreur) && <div role="status" ref={verdict}>{vu ? <><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></> : <p className="erreur-texte">{erreur}</p>}</div>}
           <label className={vu || erreur ? "apport-fichier" : "depot"}>
             {vu || erreur ? "En vérifier un autre" : <><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16M9.5 14l6.5 6.5 6.5-6.5M5 22v6h22v-6" /></svg><strong>Déposez le procès-verbal ici</strong><span>ou cliquez pour choisir le fichier .json</span></>}
             <input className="lecteur" type="file" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} />
