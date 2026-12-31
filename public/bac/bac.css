@@ -21,8 +21,8 @@ button{font:inherit;padding:8px 14px;border:1px solid #aeb8c6;border-radius:3px;
 .info{min-height:1.4em;margin:10px 0 0;color:#1f6b3f}.vide{color:#5c667a;margin:0 0 8px}
 .relooke header{background:#4b2e4f;border:0}.relooke header strong,.relooke nav a,.relooke nav a[aria-current]{color:#fff}
 .relooke .principal{background:#7a4a80;border-color:#7a4a80;border-radius:20px}.relooke input,.relooke textarea{border-radius:10px}
-.khabir-lue{background:#fff3b8}
-.khabir-vise{outline:3px solid #ffd83d;outline-offset:2px}
-#khabir-main{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9;pointer-events:none;transition:transform .3s cubic-bezier(.3,.7,.3,1);
+.paraphe-lue{background:#fff3b8}
+.paraphe-vise{outline:3px solid #ffd83d;outline-offset:2px}
+#paraphe-main{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9;pointer-events:none;transition:transform .3s cubic-bezier(.3,.7,.3,1);
 background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231d2a6d' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
-@media (prefers-reduced-motion:reduce){#khabir-main{transition:none}}
+@media (prefers-reduced-motion:reduce){#paraphe-main{transition:none}}

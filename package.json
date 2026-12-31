@@ -1,5 +1,5 @@
 {
-  "name": "khabir",
+  "name": "paraphe",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@fontsource-variable/familjen-grotesk": "^6.0.2",
+    "@fontsource-variable/bodoni-moda": "^6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

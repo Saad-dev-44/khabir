@@ -1,5 +1,5 @@
 /**
- * Ce que Khabir sait lire et faire. C'est la seule source de vérité : l'assistant ne peut utiliser
+ * Ce que Paraphe sait lire et faire. C'est la seule source de vérité : l'assistant ne peut utiliser
  * que ces tableaux, ces colonnes et ces formulaires. Pour brancher un nouveau site, on l'ajoute ici.
  */
 

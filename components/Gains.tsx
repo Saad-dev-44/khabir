@@ -34,7 +34,7 @@ export default function Gains() {
           ))}
         </div>
       </div>
-      <div className="facture" aria-live="polite">
+      <div className="ticket" aria-live="polite">
         <p><span>Temps gagné par mois</span><strong>{nombre(g.heuresParMois)} h</strong></p>
         <p><span>Gain net par mois</span><strong>{euros(g.netParMois)}</strong></p>
         <p><span>Première année, mise en place déduite</span><strong>{euros(g.premiereAnnee)}</strong></p>

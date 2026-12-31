@@ -3,7 +3,7 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const lire = (cle, defaut) => { try { return JSON.parse(sessionStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
-  const relooke = lire("khabir.relooke", false) === true;
+  const relooke = lire("paraphe.relooke", false) === true;
   const L = (normal, change) => (relooke ? change : normal);
 
   const LISTES = {
@@ -51,7 +51,7 @@
       el("tbody", {}, ...d.lignes.map((l) => el("tr", {}, ...ordre.map((i) => el("td", {}, l[i]))))))));
   } else {
     const d = FORMULAIRES[app];
-    const cle = `khabir.bac.${app}`;
+    const cle = `paraphe.bac.${app}`;
     const champs = relooke ? [...d.champs].reverse() : d.champs;
     const form = el("form", { novalidate: "" });
     const entrees = {};

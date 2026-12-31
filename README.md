@@ -1,6 +1,6 @@
-# Khabir
+# Paraphe
 
-Dites la tâche, Khabir la fait dans le navigateur, vous signez. Démonstration d'un assistant d'automatisation pour les petites entreprises.
+Il fait le travail, vous signez. Démonstration d'un assistant d'automatisation pour les petites entreprises.
 
 Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 
@@ -17,12 +17,13 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 ## Démonstration en 2 minutes
 
-1. Choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
-2. Au premier accord, changer l'objet du message dans la page, puis signer : Khabir voit le changement et redemande.
-3. Signer aussi les suivantes. « Hôtel du Phare » est mis de côté : il n'a pas d'e-mail.
-4. Demander dans le chat : « Pourquoi Hôtel du Phare n'est pas parti ? »
-5. Relancer : rien ne part en double.
-6. Cocher **Simuler une refonte des sites** et relancer sur un autre exemple : les libellés ont changé, Khabir les reconnaît.
+1. Signer sur la feuille : les papiers se rangent, et ce paraphe servira pour chaque accord.
+2. Choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
+3. Au premier accord, changer l'objet du message dans la page, puis signer : Paraphe voit le changement et redemande.
+4. Signer aussi les suivantes. « Hôtel du Phare » est mis de côté : il n'a pas d'e-mail.
+5. Demander dans le chat : « Pourquoi Hôtel du Phare n'est pas parti ? »
+6. Relancer : rien ne part en double.
+7. Dans **Options**, cocher **Simuler une refonte des sites** et relancer sur un autre exemple : les libellés ont changé, Paraphe les reconnaît.
 
 ## Comment c'est fait
 
@@ -34,6 +35,8 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 | `lib/pilote-page.ts` | Lecture, saisie et clics dans la page, éléments renommés |
 | `lib/assistant-local.ts` | Assistant sans IA |
 | `app/api/assistant/route.ts` | Assistant avec Claude, contrôles et repli sur l'assistant local |
+| `lib/scene-papiers.ts` | Le bureau et les feuilles de l'accueil (WebGL 2, sans bibliothèque) |
+| `components/Paraphe.tsx` | La signature dessinée, gardée dans la page et jamais envoyée |
 | `public/bac/` | Les six sites d'entraînement |
 
 Règles tenues par le code, pas par l'IA :

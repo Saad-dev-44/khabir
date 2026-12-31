@@ -27,7 +27,7 @@ const faux = createServer((req, res) => {
 
 const next = (port, env) => spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", port],
   { env: { ...process.env, ANTHROPIC_API_KEY: "", ...env }, stdio: ["ignore", "ignore", "inherit"] });
-const serveurs = [next("3210", {}), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", KHABIR_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
+const serveurs = [next("3210", {}), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", PARAPHE_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
 const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fetch(u)).ok) return; } catch { /* pas encore */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error(`${u} ne répond pas`); };
 
 const nav = await chromium.launch();
@@ -39,6 +39,8 @@ async function ouvrir(options = {}) {
   p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
   p.on("pageerror", (e) => erreurs.push(e.message));
   await p.goto(SANS);
+  await p.getByText("Options", { exact: true }).click();
+  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   return p;
 }
 const site = (p) => p.frameLocator("iframe");
@@ -46,6 +48,13 @@ const lancer = async (p, metier) => {
   await p.getByRole("button", { name: metier }).click();
   await p.getByLabel("Aller vite").check();
   await p.getByRole("button", { name: "Lancer le plan" }).click();
+};
+const dessiner = async (p) => {
+  const b = await p.locator(".trace.vif").boundingBox();
+  await p.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.7);
+  await p.mouse.down();
+  for (let i = 1; i <= 40; i++) await p.mouse.move(b.x + b.width * (0.2 + i * 0.015), b.y + b.height * (0.5 + 0.33 * Math.cos(i / 3)));
+  await p.mouse.up();
 };
 const signer = (p) => p.getByRole("button", { name: "Signer", exact: true });
 const etats = (p) => p.locator(".pastille").allTextContents();
@@ -55,7 +64,13 @@ const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, 
 const tests = {
   async "comptabilité, puis relance sans doublon"() {
     const p = await ouvrir();
-    await photo(p, "1-accueil", { fullPage: true });
+    await p.waitForTimeout(600);
+    await photo(p, "1-accueil");
+    await photo(p, "1-page", { fullPage: true });
+    await dessiner(p);
+    await p.getByRole("button", { name: "C'est mon paraphe" }).click();
+    await p.waitForTimeout(4500);
+    await photo(p, "1-signe");
     await lancer(p, "Comptabilité");
     await signer(p).waitFor();
     await photo(p, "2-signature");
@@ -64,10 +79,11 @@ const tests = {
     await p.getByRole("button", { name: /Signer aussi/ }).click();
     await fini(p);
     assert.deepEqual(await etats(p), ["Faite", "Faite", "Incomplète", "Faite"]);
+    assert.equal(await p.locator(".bon.signe .trace path").first().getAttribute("d"), await p.locator(".feuille .trace path").first().getAttribute("d"), "c'est le paraphe du visiteur");
     assert.equal(await site(p).locator("#tableau-ecritures tbody tr").count(), 3);
     await photo(p, "3-resultat", { fullPage: true });
     const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /CSV/ }).click()]);
-    assert.equal(f.suggestedFilename(), "journal-khabir.csv");
+    assert.equal(f.suggestedFilename(), "journal-paraphe.csv");
     await p.getByRole("button", { name: "Relancer le plan" }).click();
     await p.getByRole("button", { name: "Arrêter" }).waitFor();
     await fini(p);
@@ -109,7 +125,7 @@ const tests = {
   async "chat : modifier, expliquer, refuser"() {
     const p = await ouvrir();
     const dire = async (t) => { await p.getByLabel("Votre message").fill(t); await p.getByRole("button", { name: "Envoyer", exact: true }).click(); await p.locator(".attente").waitFor({ state: "detached" }); };
-    const dernier = async () => p.locator(".bulle.khabir").last().textContent();
+    const dernier = async () => p.locator(".bulle.paraphe").last().textContent();
     await p.getByRole("button", { name: "Bâtiment" }).click();
     await p.getByRole("button", { name: "Lancer le plan" }).waitFor();
     await dire("seulement plus de 15 jours");
@@ -134,7 +150,7 @@ const tests = {
     await p.keyboard.press("Tab");
     while (!(await p.evaluate(() => document.activeElement?.textContent === "Signer"))) await p.keyboard.press("Tab");
     await p.keyboard.press("Enter");
-    await p.locator(".tampon").first().waitFor();
+    await p.locator(".bon.signe").first().waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   },
   async "API : contrôles et passage par Claude"() {

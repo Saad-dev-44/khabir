@@ -11,7 +11,7 @@ import { PilotePage } from "@/lib/pilote-page";
 import { type IdEtape, type Recette, etapes, insecable } from "@/lib/recette";
 import Signature from "./Signature";
 
-type Message = { id: number; de: "vous" | "khabir"; texte: string }
+type Message = { id: number; de: "vous" | "paraphe"; texte: string }
   | { id: number; de: "accord"; demande: DemandeSignature; decision: Decision };
 type Journal = { heure: string; niveau: string; texte: string };
 type Mode = "local" | "claude";
@@ -30,7 +30,7 @@ const schemaApi = schemaReponse.extend({ mode: z.enum(["local", "claude"]), rais
 
 let suivant = 1;
 
-export default function Atelier() {
+export default function Atelier({ paraphe }: { paraphe: readonly string[] | null }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [texte, setTexte] = useState("");
   const [reflechit, setReflechit] = useState(false);
@@ -52,14 +52,14 @@ export default function Atelier() {
   const trancher = useRef<((d: Decision) => void) | null>(null);
   const rapideRef = useRef(false);
 
-  const dire = useCallback((de: "vous" | "khabir", t: string) => setMessages((m) => [...m, { id: suivant++, de, texte: t }]), []);
+  const dire = useCallback((de: "vous" | "paraphe", t: string) => setMessages((m) => [...m, { id: suivant++, de, texte: t }]), []);
   const montrer = useCallback((a: string) => {
     setApp(a);
     if (cadre.current) cadre.current.src = `/bac/index.html?app=${a}&n=${suivant++}`;
   }, []);
 
   useEffect(() => {
-    try { sessionStorage.setItem("khabir.relooke", "false"); } catch { /* stockage refusé par le navigateur */ }
+    try { sessionStorage.setItem("paraphe.relooke", "false"); } catch { /* stockage refusé par le navigateur */ }
     montrer("fournisseurs");
     return () => arret.current?.abort();
   }, [montrer]);
@@ -97,10 +97,10 @@ export default function Atelier() {
     setMode(rep.mode);
     setNote(rep.raison ? RAISONS[rep.raison] ?? null : null);
     if (rep.recette && arret.current) {
-      dire("khabir", "Un plan est en cours. Arrêtez-le ou laissez-le finir, puis redemandez-moi ce changement.");
+      dire("paraphe", "Un plan est en cours. Arrêtez-le ou laissez-le finir, puis redemandez-moi ce changement.");
       return;
     }
-    dire("khabir", rep.reponse);
+    dire("paraphe", rep.reponse);
     if (rep.recette) {
       setRecette(rep.recette);
       setBilan(null); setResultats([]); setJournal([]); setEtape(null);
@@ -137,56 +137,96 @@ export default function Atelier() {
     arret.current = null;
     setEnCours(false); setEtape(null); setBilan(fini);
     const suite = fini.resultats.some((r) => r.etat === "incomplete") ? " Demandez-moi pourquoi une ligne est incomplète." : "";
-    dire("khabir", `${fini.etat === "termine" ? "C'est fini. " : ""}${fini.message}${suite}`);
+    dire("paraphe", `${fini.etat === "termine" ? "C'est fini. " : ""}${fini.message}${suite}`);
   };
 
   const arreter = () => { arret.current?.abort(); trancher.current?.("arreter"); };
 
   const refondre = (v: boolean) => {
     setRelooke(v);
-    try { sessionStorage.setItem("khabir.relooke", JSON.stringify(v)); } catch { /* idem */ }
+    try { sessionStorage.setItem("paraphe.relooke", JSON.stringify(v)); } catch { /* idem */ }
     montrer(app);
   };
   const vider = () => {
-    try { for (const d of Object.values(DESTINATIONS)) sessionStorage.removeItem(`khabir.bac.${d.app}`); } catch { /* idem */ }
+    try { for (const d of Object.values(DESTINATIONS)) sessionStorage.removeItem(`paraphe.bac.${d.app}`); } catch { /* idem */ }
     montrer(app);
   };
   const exporter = () => {
     const lignes = [["Heure", "Niveau", "Événement"], ...journal.map((j) => [j.heure, j.niveau, j.texte])];
     const url = URL.createObjectURL(new Blob([versCsv(lignes)], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    a.href = url; a.download = "journal-khabir.csv"; a.click();
+    a.href = url; a.download = "journal-paraphe.csv"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const plan = recette ? etapes(recette) : [];
   const rangEtape = plan.findIndex((e) => e.id === etape?.id);
 
+  const fait = bilan?.etat === "termine";
+  const choisir = (demandeExemple: string) => {
+    void envoyer(demandeExemple);
+    document.getElementById("poste")?.scrollIntoView({ block: "start" });
+  };
+
   return (
-    <section id="atelier" aria-label="Atelier">
-      <div className="atelier">
-        <div className="chat">
-          <div className="fil" ref={fil} role="log" aria-label="Conversation" tabIndex={0}>
-            {messages.length === 0 && (
-              <div className="accueil">
-                <p>Quelle tâche voulez-vous confier ? Écrivez-la comme à un collègue, ou prenez un exemple.</p>
-                {EXEMPLES.map((x) => (
-                  <button key={x.metier} type="button" className="exemple" onClick={() => void envoyer(x.demande)} disabled={reflechit}>
-                    <strong>{x.metier}</strong>{x.demande}
-                  </button>
-                ))}
+    <section id="atelier" className="atelier" aria-labelledby="titre-atelier">
+      <h2 id="titre-atelier">Quel dossier lui confier ?</h2>
+      <div className="dossiers">
+        {EXEMPLES.map((x) => (
+          <button key={x.metier} type="button" className="dossier" onClick={() => choisir(x.demande)} disabled={reflechit || enCours}>
+            <strong>{x.metier}</strong><span>{x.demande}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="poste" id="poste">
+        <div className="navigateur">
+          <div className="barre">
+            <span className="adresse"><span className="lecteur">Site affiché : </span>{ADRESSES[app]}</span>
+            <details className="options">
+              <summary>Options</summary>
+              <div>
+                <label><input type="checkbox" checked={rapide} onChange={(e) => setRapide(e.target.checked)} />Aller vite</label>
+                <label><input type="checkbox" checked={relooke} disabled={enCours} onChange={(e) => refondre(e.target.checked)} />Simuler une refonte des sites</label>
+                <button type="button" onClick={vider} disabled={enCours}>Vider les formulaires envoyés</button>
+              </div>
+            </details>
+          </div>
+          <iframe ref={cadre} title="Site d'entraînement piloté par Paraphe" onLoad={surChargement} />
+          <div className="avance">
+            <p role="status">
+              {demande ? <strong className="attend">Il attend votre signature</strong>
+                : etape ? <strong>{insecable(plan[rangEtape]?.titre ?? "")}</strong>
+                  : <strong>{fait ? "Terminé" : "Vous avez la main sur la page"}</strong>}
+              {etape?.rang && <span>{etape.nom}, {etape.rang} sur {etape.total}</span>}
+            </p>
+            {recette && (
+              <div className="cran" aria-hidden="true">
+                {plan.map((e, k) => <i key={e.id} className={rangEtape === k ? "la" : rangEtape > k || fait ? "ok" : ""} />)}
               </div>
             )}
+          </div>
+        </div>
+
+        <div className="chat">
+          <div className="fil" ref={fil} role="log" aria-label="Conversation" tabIndex={0}>
+            {messages.length === 0 && <p className="bulle paraphe">Bonjour. Choisissez un dossier au-dessus, ou écrivez-moi la tâche comme à un collègue.</p>}
             {messages.map((m) => (m.de === "accord"
-              ? <Signature key={m.id} demande={m.demande} decision={m.decision} />
-              : <p key={m.id} className={`bulle ${m.de}`}><span className="lecteur">{m.de === "vous" ? "Vous : " : "Khabir : "}</span>{insecable(m.texte)}</p>))}
-            {reflechit && <p className="bulle khabir attente">Je prépare une réponse…</p>}
-            {demande && <Signature demande={demande} trancher={(d) => trancher.current?.(d)} />}
+              ? <Signature key={m.id} demande={m.demande} decision={m.decision} paraphe={paraphe} />
+              : <p key={m.id} className={`bulle ${m.de}`}><span className="lecteur">{m.de === "vous" ? "Vous : " : "Paraphe : "}</span>{insecable(m.texte)}</p>))}
+            {reflechit && <p className="bulle paraphe attente">Je prépare une réponse…</p>}
+            {demande && <Signature demande={demande} trancher={(d) => trancher.current?.(d)} paraphe={paraphe} />}
           </div>
           <div className="commande">
+            {recette && (
+              <details className="etapes">
+                <summary>Ce qu&apos;il va faire, en {plan.length} étapes</summary>
+                <ol>{plan.map((e) => <li key={e.id}><strong>{insecable(e.titre)}.</strong> {insecable(e.explication)}</li>)}</ol>
+              </details>
+            )}
             {enCours
               ? <button type="button" className="stop" onClick={arreter}>Arrêter</button>
-              : recette && <button type="button" className="principal" onClick={() => void lancer()} disabled={reflechit}>{bilan ? "Relancer le plan" : "Lancer le plan"}</button>}
+              : recette && <button type="button" className="encre grand" onClick={() => void lancer()} disabled={reflechit}>{bilan ? "Relancer le plan" : "Lancer le plan"}</button>}
             <form onSubmit={(e: FormEvent) => { e.preventDefault(); void envoyer(texte); }}>
               <label className="lecteur" htmlFor="message">Votre message</label>
               <input id="message" value={texte} onChange={(e) => setTexte(e.target.value)} maxLength={600} autoComplete="off"
@@ -197,56 +237,23 @@ export default function Atelier() {
               : "Assistant local : des règles écrites à la main, sans IA.")}</p>
           </div>
         </div>
-
-        <div className="navigateur">
-          <div className="barre">
-            <span className="adresse"><span className="lecteur">Site affiché : </span>{ADRESSES[app]}</span>
-            <span className={`etat ${enCours ? (demande ? "attend" : "actif") : ""}`} role="status">
-              {demande ? "Attend votre accord" : enCours ? "Khabir travaille" : "Vous avez la main"}
-            </span>
-          </div>
-          <iframe ref={cadre} title="Site d'entraînement piloté par Khabir" onLoad={surChargement} />
-          <div className="reglages">
-            <label><input type="checkbox" checked={relooke} disabled={enCours} onChange={(e) => refondre(e.target.checked)} />Simuler une refonte des sites</label>
-            <label><input type="checkbox" checked={rapide} onChange={(e) => setRapide(e.target.checked)} />Aller vite</label>
-            <button type="button" onClick={vider} disabled={enCours}>Vider les formulaires envoyés</button>
-          </div>
-        </div>
-
-        <aside className="plan" aria-label="Plan">
-          <h2>{recette ? recette.titre : "Le plan"}</h2>
-          {!recette && <p>Khabir écrira ici les étapes, une par une, avant de commencer. Vous pourrez ouvrir chacune pour savoir à quoi elle sert.</p>}
-          {etape?.rang && <p className="avance"><strong>{etape.nom}</strong> <span>{etape.rang} sur {etape.total}</span></p>}
-          <ol>
-            {plan.map((e, i) => (
-              <li key={e.id} className={rangEtape === i ? "courante" : rangEtape > i || bilan?.etat === "termine" ? "passee" : ""}
-                aria-current={rangEtape === i ? "step" : undefined}>
-                <details><summary>{insecable(e.titre)}</summary><p>{insecable(e.explication)}</p></details>
-              </li>
-            ))}
-          </ol>
-          {recette && <p className="aide">Les étapes 4 à 8 se répètent pour chaque ligne.</p>}
-        </aside>
       </div>
 
-      {(resultats.length > 0 || journal.length > 0) && (
-        <div className="suivi">
-          <div>
-            <h2>Résultat</h2>
-            {bilan && <p>{bilan.message}</p>}
-            {resultats.length > 0 && (
-              <table>
-                <thead><tr><th scope="col">Ligne</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead>
-                <tbody>{resultats.map((r, i) => (
-                  <tr key={i}><td>{r.nom}</td><td><span className={`pastille ${r.etat}`}>{ETATS[r.etat]}</span></td><td>{insecable(r.detail)}</td></tr>
-                ))}</tbody>
-              </table>
-            )}
-          </div>
-          <div>
-            <div className="ligne-titre"><h2>Journal</h2><button type="button" onClick={exporter} disabled={enCours}>Télécharger (CSV)</button></div>
-            <ul className="journal" tabIndex={0} aria-label="Journal">{journal.map((j, i) => <li key={i} className={j.niveau}><time>{j.heure}</time><span>{insecable(j.texte)}</span></li>)}</ul>
-          </div>
+      {bilan && (
+        <div className="releve">
+          <div className="ligne-titre"><h3>Relevé</h3><button type="button" onClick={exporter}>Télécharger le journal (CSV)</button></div>
+          <p>{insecable(bilan.message)}</p>
+          {resultats.length > 0 && (
+            <table>
+              <thead><tr><th scope="col">Ligne</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead>
+              <tbody>{resultats.map((r, i) => (
+                <tr key={i}><td>{r.nom}</td><td><span className={`pastille ${r.etat}`}>{ETATS[r.etat]}</span></td><td>{insecable(r.detail)}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+          <details><summary>Voir le journal complet</summary>
+            <ul className="journal">{journal.map((j, i) => <li key={i} className={j.niveau}><time>{j.heure}</time><span>{insecable(j.texte)}</span></li>)}</ul>
+          </details>
         </div>
       )}
     </section>

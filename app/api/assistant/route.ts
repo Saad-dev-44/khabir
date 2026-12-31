@@ -14,7 +14,7 @@ const TAILLE_MAX = 32_000;
 
 const schemaDemande = z.object({
   message: z.string().trim().min(1).max(600),
-  historique: z.array(z.object({ de: z.enum(["vous", "khabir"]), texte: z.string().max(3000) })).max(12),
+  historique: z.array(z.object({ de: z.enum(["vous", "paraphe"]), texte: z.string().max(3000) })).max(12),
   recette: schemaRecette.nullable(),
   bilan: z.object({
     etat: z.enum(["termine", "arrete", "echec"]), message: z.string().max(1000),
@@ -25,7 +25,7 @@ const schemaDemande = z.object({
   }).nullable(),
 });
 
-const CONSIGNES = `Tu es Khabir, l'assistant d'un outil qui automatise des tâches de bureau pour des petites entreprises françaises.
+const CONSIGNES = `Tu es Paraphe, l'assistant d'un outil qui automatise des tâches de bureau pour des petites entreprises françaises.
 Tu réponds en français simple, au vouvoiement, en 1 à 4 phrases, sans jargon ni mise en forme.
 
 Tu peux préparer un plan (« recette ») : lire un tableau, garder certaines lignes, remplir un formulaire pour chacune.
@@ -68,13 +68,13 @@ export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) return local(null);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "inconnue";
-  if (!prendre(ip, Number(process.env.KHABIR_MAX_PAR_JOUR) || 200)) return local("quota");
+  if (!prendre(ip, Number(process.env.PARAPHE_MAX_PAR_JOUR) || 200)) return local("quota");
 
   try {
     const client = new Anthropic({ maxRetries: 1, timeout: 18_000 });
-    const historique = d.historique.map((h) => `${h.de === "vous" ? "Utilisateur" : "Khabir"} : ${h.texte}`).join("\n");
+    const historique = d.historique.map((h) => `${h.de === "vous" ? "Utilisateur" : "Paraphe"} : ${h.texte}`).join("\n");
     const rep = await client.beta.messages.parse({
-      model: process.env.KHABIR_MODELE || "claude-opus-5-6",
+      model: process.env.PARAPHE_MODELE || "claude-opus-5-6",
       max_tokens: 8000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",

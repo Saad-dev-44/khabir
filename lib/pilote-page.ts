@@ -56,17 +56,17 @@ export class PilotePage implements Pilote {
   private async montrer(el: HTMLElement) {
     const d = this.doc;
     el.scrollIntoView({ block: "center", inline: "nearest" });
-    let main = d.getElementById("khabir-main");
+    let main = d.getElementById("paraphe-main");
     if (!main) {
       main = d.createElement("div");
-      main.id = "khabir-main";
+      main.id = "paraphe-main";
       main.setAttribute("aria-hidden", "true");
       d.body.append(main);
     }
-    d.querySelectorAll(".khabir-vise").forEach((x) => x.classList.remove("khabir-vise"));
+    d.querySelectorAll(".paraphe-vise").forEach((x) => x.classList.remove("paraphe-vise"));
     const b = el.getBoundingClientRect();
     main.style.transform = `translate(${b.left + Math.min(b.width * 0.6, 160)}px, ${b.top + b.height * 0.55}px)`;
-    el.classList.add("khabir-vise");
+    el.classList.add("paraphe-vise");
     await this.attendre(this.o.rythme());
   }
 
@@ -88,7 +88,7 @@ export class PilotePage implements Pilote {
     for (const tr of trs) {
       if (this.o.signal.aborted) break;
       tr.scrollIntoView({ block: "nearest" });
-      tr.classList.add("khabir-lue");
+      tr.classList.add("paraphe-lue");
       const cellules = [...tr.cells].map((td) => (td.textContent ?? "").trim());
       lignes.push(Object.fromEntries(s.colonnes.map((c, k) => [c.id, cellules[rangs[k]!] ?? ""])));
       await this.attendre(this.o.rythme() / 5);
