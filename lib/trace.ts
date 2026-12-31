@@ -25,6 +25,17 @@ const longueur = (t: Trait) => t.slice(1).reduce((s, p, i) => s + Math.hypot(p[0
 /** Un clic ou un petit point ne vaut pas signature. */
 export const assezLong = (traits: readonly Trait[]) => traits.reduce((s, t) => s + longueur(t), 0) > 90;
 
+/** Une grande signature déborde du cadre : on la réduit d'un bloc, sans jamais la couper. */
+export function rentrer(traits: readonly Trait[], bord = 6): Trait[] {
+  const x = traits.flatMap((t) => t.map((p) => p[0])), y = traits.flatMap((t) => t.map((p) => p[1]));
+  if (!x.length) return [];
+  const g = Math.min(...x), d = Math.max(...x), h = Math.min(...y), b = Math.max(...y);
+  if (g >= bord && h >= bord && d <= LARGEUR - bord && b <= HAUTEUR - bord) return [...traits];
+  const e = Math.min(1, (LARGEUR - 2 * bord) / (d - g || 1), (HAUTEUR - 2 * bord) / (b - h || 1));
+  const place = (v: number, min: number, max: number, cote: number) => { const m = ((max - min) * e) / 2, c = Math.min(cote - bord - m, Math.max(bord + m, (min + max) / 2)); return c + (v - (min + max) / 2) * e; };
+  return traits.map((t) => t.map(([px, py]) => [place(px, g, d, LARGEUR), place(py, h, b, HAUTEUR)] as const));
+}
+
 /** Paraphe d'exemple, pour qui ne veut ou ne peut pas dessiner. */
 export const EXEMPLE_CHEMINS = [
   "M62 96C70 66 82 26 96 18c16-8 26 10 14 28-9 14-27 20-36 18 18-2 30 4 40 14 8 8 18 6 24-6 5-10 14-16 17-8 3 9-10 22-13 13-2-9 14-19 21-9 5 8 1 16 9 14 10-3 12-19 21-19 8 0 3 16 12 16 14 0 22-14 42-22",

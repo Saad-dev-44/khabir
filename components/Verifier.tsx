@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { type ProcesVerbal, type Verification, verifier } from "@/lib/proces-verbal";
+import { lireParaphe } from "@/lib/memoire";
+import { demander, ecrire } from "@/lib/monde/etat";
+import { EXEMPLE_CHEMINS } from "@/lib/trace";
 import FeuilleProcesVerbal from "./ProcesVerbal";
 
 const court = z.string().max(3000);
@@ -29,6 +32,8 @@ const VERDICTS: Record<Verification, [string, string]> = {
 export default function Verifier() {
   const [vu, setVu] = useState<{ pv: ProcesVerbal; verdict: Verification } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => { demander({ verdict: vu?.verdict === "intact" || vu?.verdict === "modifie" ? vu.verdict : null }); }, [vu]);
+  useEffect(() => { ecrire(lireParaphe() ?? EXEMPLE_CHEMINS, false); }, []);
   const [survol, setSurvol] = useState(false);
   const ouvrir = async (f: File | undefined) => {
     setVu(null); setErreur(null);
@@ -41,12 +46,12 @@ export default function Verifier() {
   };
   return (
     <>
-      <div className="controle">
+      <div className="controle" data-heure={vu?.verdict === "intact" ? "jour" : "nuit"}>
         <div className={`oculus ${survol ? "survol" : ""} ${vu?.verdict ?? ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
           onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
           <div role="status">
             {vu ? <><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></>
-              : erreur ? <p className="erreur-texte">{erreur}</p> : <p>Déposez le fichier .json dans ce cercle.</p>}
+              : erreur ? <p className="erreur-texte">{erreur}</p> : <p>Déposez le fichier .json ici.</p>}
           </div>
           <label className="apport-fichier">{vu || erreur ? "En vérifier un autre" : "Choisir un fichier"}<input className="lecteur" type="file" accept=".json,application/json"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} /></label>

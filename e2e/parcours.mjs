@@ -30,10 +30,12 @@ const next = (port, env) => spawn("node", ["node_modules/next/dist/bin/next", "s
 const serveurs = [next("3210", { PARAPHE_SECRET: "secret-de-test-assez-long-pour-le-sceau" }), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", PARAPHE_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
 const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fetch(u)).ok) return; } catch { /* pas encore */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error(`${u} ne répond pas`); };
 
-const nav = await chromium.launch();
+// Un navigateur sans 3D pour presque tout, un autre avec la ville pour le parcours de l'accueil : sans carte graphique elle prendrait la machine à elle seule.
+const nav = await chromium.launch({ args: ["--disable-3d-apis"] });
+const nav3d = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const erreurs = [];
-async function ouvrir(options = {}, chemin = "/atelier") {
-  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, les animations prennent tout le processeur
+async function ouvrir(options = {}, chemin = "/atelier", avec = nav) {
+  const ctx = await avec.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, les animations prennent tout le processeur
   const p = await ctx.newPage();
   p.setDefaultTimeout(20_000);
   p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
@@ -48,7 +50,7 @@ const lancer = async (p, metier) => {
   await p.getByRole("button", { name: "Lancer le plan" }).click();
 };
 const dessiner = async (p) => {
-  const b = await p.locator(".trace.vif").boundingBox();
+  const b = await p.locator(".signer-zone, .carnet .trace.vif").boundingBox();
   await p.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.7);
   await p.mouse.down();
   for (let i = 1; i <= 40; i++) await p.mouse.move(b.x + b.width * (0.2 + i * 0.015), b.y + b.height * (0.5 + 0.33 * Math.cos(i / 3)));
@@ -163,16 +165,17 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     }
   },
   async "comptabilité, puis relance sans doublon"() {
-    const p = await ouvrir({ reducedMotion: "no-preference" }, "/");
+    const p = await ouvrir({ reducedMotion: "no-preference", viewport: { width: 1100, height: 700 } }, "/", nav3d);
+    await p.locator(".monde[data-pret]").waitFor({ state: "attached" });
     await p.waitForTimeout(600);
     await photo(p, "1-accueil");
-    await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: 0.71 * (l.offsetHeight - innerHeight), behavior: "instant" }); });
+    await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: 0.62 * (l.offsetHeight - innerHeight), behavior: "instant" }); });
     await p.waitForTimeout(300);
     await dessiner(p);
     await p.getByRole("button", { name: "C'est mon paraphe" }).click();
     await p.waitForTimeout(1500);
     await photo(p, "1-signe");
-    const dessin = await p.locator(".feuille .trace path").first().getAttribute("d");
+    const dessin = await p.evaluate(() => JSON.parse(sessionStorage.getItem("paraphe.trace"))[0]);
     await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: l.offsetHeight - innerHeight, behavior: "instant" }); });
     await p.getByRole("link", { name: "Lui confier un vrai dossier" }).click();
     await p.waitForURL("**/atelier");
@@ -265,6 +268,18 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.locator(".bon.signe").first().waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   },
+  async "sans 3D : l'image fixe reste, on signe à plat"() {
+    const p = await ouvrir({ viewport: { width: 390, height: 844 } }, "/");
+    assert.ok((await p.request.get(SANS + (await p.locator(".monde").evaluate((e) => getComputedStyle(e).backgroundImage.match(/\/monde\/[^"]+/)[0])))).ok(), "l'image fixe existe");
+    await p.locator(".etapes-film").getByRole("button", { name: "Signer" }).click();
+    await p.locator(".signer-zone.plat").waitFor();
+    await p.waitForTimeout(300);
+    await dessiner(p);
+    await photo(p, "10-sans-3d");
+    await p.getByRole("button", { name: "C'est mon paraphe" }).click();
+    await p.getByRole("button", { name: "Continuer" }).click();
+    await p.getByRole("heading", { name: "Tout se prouve." }).waitFor();
+  },
   async "API : contrôles et passage par Claude"() {
     const corps = { message: "Relance les devis", historique: [], recette: null, bilan: null };
     const poster = (u, c = corps, origine = u) => fetch(`${u}/api/assistant`, { method: "POST", headers: { origin: origine, "content-type": "application/json" }, body: typeof c === "string" ? c : JSON.stringify(c) });
@@ -303,7 +318,7 @@ try {
   }));
   if (erreurs.length) { rates++; console.log("Erreurs dans la console :", [...new Set(erreurs)]); }
 } finally {
-  await nav.close();
+  await Promise.all([nav.close(), nav3d.close()]);
   serveurs.forEach((s) => s.kill());
   faux.close();
 }

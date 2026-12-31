@@ -27,7 +27,7 @@ button{font:inherit;padding:8px 14px;border:1px solid #aeb8c6;border-radius:3px;
 .relooke header{background:#1d2430}.relooke main{border-radius:18px;margin:14px 34px}.relooke .principal{background:#1d2430;border-color:#1d2430;border-radius:20px}.relooke input,.relooke textarea{border-radius:10px;border-width:2px}
 @media (max-width:560px){main,.relooke main{margin:10px;padding:16px}body[data-pret=compta] form{grid-template-columns:1fr 1fr}}
 .paraphe-lue td,tbody .paraphe-lue:nth-child(even) td{background:#dfe3ff}
-.paraphe-vise{outline:3px solid #1c2ed6;outline-offset:2px}
+.paraphe-vise{outline:3px solid #1624d8;outline-offset:2px}
 #paraphe-main{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9;pointer-events:none;transition:transform .3s cubic-bezier(.3,.7,.3,1);
-background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231c2ed6' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231624d8' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
 @media (prefers-reduced-motion:reduce){#paraphe-main{transition:none}}

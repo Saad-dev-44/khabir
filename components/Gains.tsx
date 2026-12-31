@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type Hypotheses, calculerGains } from "@/lib/gains";
+import { demander } from "@/lib/monde/etat";
 import { type Mesure, lireMesure } from "@/lib/memoire";
 
 const DEPART: Record<keyof Hypotheses, string> = { lignesParMois: "200", minutesAvant: "6", minutesApres: "0.5", coutHoraire: "32", coutMensuel: "90", miseEnPlace: "2500" };
@@ -24,6 +25,11 @@ export default function Gains() {
   const haut = Math.max(0, ...mois);
   const bas = Math.min(0, ...mois);
   const etendue = haut - bas || 1;
+
+  // Dans la ville, chaque mois est une pile : haute quand on gagne, bordeaux quand on rembourse encore.
+  const piles = mois.map((v) => ((v || 0) / Math.max(haut, -bas, 1)) * 17);
+  const cle = piles.map((v) => v.toFixed(2)).join();
+  useEffect(() => { demander({ gains: cle.split(",").map(Number) }); }, [cle]);
 
   const trou = (id: keyof Hypotheses) => (
     <input type="number" inputMode="decimal" min={0} max={MAX[id]} step="any" aria-label={NOMS[id]} value={saisie[id]}
@@ -61,8 +67,9 @@ export default function Gains() {
             ))}
           </div>
           <div className="mois" aria-hidden="true">{mois.map((_, i) => <span key={i}>{i + 1}</span>)}</div>
+          <p className="piles">Une pile par mois. Bordeaux tant que l&apos;installation n&apos;est pas remboursée.</p>
+          <p className="formule">{nombre(h.lignesParMois)} × ({nombre(h.minutesAvant)} − {nombre(h.minutesApres, 2)}) min ÷ 60 × {euros(h.coutHoraire)} − {euros(h.coutMensuel)} = {euros(g.netParMois)} par mois</p>
         </figure>
-        <p className="formule">{nombre(h.lignesParMois)} × ({nombre(h.minutesAvant)} − {nombre(h.minutesApres, 2)}) min ÷ 60 × {euros(h.coutHoraire)} − {euros(h.coutMensuel)} = {euros(g.netParMois)} par mois</p>
       </section>
     </div>
   );

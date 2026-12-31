@@ -1,8 +1,8 @@
 import Link from "next/link";
-import Livre from "@/components/Livre";
+import Film from "@/components/Film";
 import { NOTE } from "@/lib/examen";
 
-const CHEMISES = [
+const BOITES = [
   ["comptabilite", "Comptabilité", "Saisir les factures de plus de 500 €"],
   ["batiment", "Bâtiment", "Relancer les devis sans réponse depuis 10 jours"],
   ["recrutement", "Recrutement", "Planifier les entretiens des candidats présélectionnés"],
@@ -12,11 +12,12 @@ const CHEMISES = [
 export default function Page() {
   return (
     <main id="contenu" className="accueil">
-      <Livre />
-      <section className="chemises">
-        <h2>Quatre dossiers sont prêts.</h2>
-        <div>{CHEMISES.map(([id, nom, texte]) => <Link key={id} href={`/atelier?dossier=${id}`}><strong>{nom}</strong><span>{texte}</span></Link>)}</div>
+      <Film />
+      <section className="dossiers">
+        <h2>Prenez un dossier.</h2>
+        <div>{BOITES.map(([id, nom, texte]) => <Link key={id} className="boite" href={`/atelier?dossier=${id}`}><span className="boite-etiquette"><strong>{nom}</strong><span>{texte}</span></span></Link>)}</div>
       </section>
+      <div className="contrat">
       <section className="fiable">
         <p className="fiable-nombre">{NOTE.faux}</p>
         <div>
@@ -34,6 +35,7 @@ export default function Page() {
         </ul>
         <p className="mention">Ceci est une démonstration. Les six sites et leurs données sont inventés, et aucun message ne part d&apos;ici. Votre tableau, lui, est réel : vous repartez avec de vrais brouillons, un vrai agenda ou de vraies écritures. Pour travailler directement dans vos logiciels, il faut décrire chaque site et relier vos comptes. <Link href="/dossier">Lire le projet</Link></p>
       </section>
+      </div>
     </main>
   );
 }

@@ -6,7 +6,7 @@ Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 
 | Page | Ce qu'on y fait |
 |---|---|
-| `/` | Ouvrir le parapheur et tourner ses pages : lire, remplir, signer, prouver |
+| `/` | Traverser une ville de papier, signer dedans avec le stylo géant, voir ce que la ville était |
 | `/atelier` | Faire travailler Paraphe sur un dossier ou sur son propre tableau |
 | `/gains` | Calculer le temps et l'argent gagnés avec ses chiffres |
 | `/verifier` | Dire si un procès-verbal a été modifié |
@@ -46,7 +46,7 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 ## Démonstration en 2 minutes
 
-1. Tourner les pages du parapheur et signer sur la troisième : ce paraphe servira pour chaque accord.
+1. Faire défiler l'accueil et signer à la quatrième étape : ce paraphe servira pour chaque accord.
 2. Ouvrir l'**Atelier**, choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
 3. Au premier accord, changer l'objet du message dans la page, puis signer : Paraphe voit le changement et redemande.
 4. Signer aussi les suivantes. « Hôtel du Phare » est mis de côté : il n'a pas d'e-mail.
@@ -68,7 +68,9 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 | `lib/excel.ts` | Lecture du .xlsx, sans bibliothèque |
 | `lib/proces-verbal.ts`, `app/api/sceau` | Preuve et sceau |
 | `lib/n8n.ts` | Export du plan vers n8n |
-| `components/Livre.tsx`, `app/styles/livre.css` | Le parapheur de l'accueil, en CSS 3D, sans bibliothèque |
+| `components/Monde.tsx`, `lib/monde/` | La ville de papier, derrière toutes les pages : WebGL 2 sans bibliothèque |
+| `components/Film.tsx`, `app/styles/film.css` | L'accueil : le défilement mène la caméra, le visiteur signe dans la ville |
+| `scripts/monde/` | Fabriquer la ville et sa lumière dans Blender, puis ses images fixes |
 | `components/Atelier.tsx` | L'atelier : dossiers, site piloté, échange, signature |
 | `lib/memoire.ts` | Le paraphe et le temps mesuré, gardés dans l'onglet |
 | `components/Paraphe.tsx` | La signature dessinée, gardée dans la page et jamais envoyée |
@@ -81,6 +83,16 @@ Règles tenues par le code, pas par l'IA :
 - Une information manquante met la ligne de côté. Un élément mal reconnu arrête la ligne ou le plan.
 - Après le clic, pas de nouvel essai automatique. Une ligne est « faite » seulement si elle est retrouvée dans la destination.
 - Les lignes des tableaux ne sont pas envoyées à Claude. Le chat, le plan et le résumé du dernier résultat (dont le nom des lignes) le sont.
+
+## La ville de papier
+
+Les pages disent ce qu'elles veulent (`lib/monde/etat.ts`), la ville s'y rend : elle ne connaît ni les dossiers ni les calculs. Les positions de caméra et les lumières sont dans `lib/monde/plans.ts`.
+
+- La lumière est calculée d'avance dans Blender, en trois parts séparées (soleil, ciel, rebond). Les couleurs se règlent en direct : matin, soir, nuit, alerte.
+- La définition baisse seule si la machine peine. Sans vraie carte graphique, la ville ne bouge plus que quand on agit. Sans 3D du tout, une image fixe la remplace et on signe à plat.
+- Avec « réduire les animations », rien ne bouge seul.
+
+Pour la refaire : `python scripts/monde/ville.py <dossier> cuire` (Python avec `bpy` 5.3 et `numpy`), convertir les images en WebP ou AVIF et compresser les `.bin` avec `gzip -9` dans `public/monde/`, puis `node scripts/monde/images.mjs <dossier>`.
 
 ## Vérifier
 

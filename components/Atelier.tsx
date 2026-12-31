@@ -16,6 +16,7 @@ import { EXEMPLE_CHEMINS } from "@/lib/trace";
 import { type ProcesVerbal, dresser, sceller } from "@/lib/proces-verbal";
 import { preparerLivrable, telecharger } from "@/lib/sorties";
 import { garderMesure, garderParaphe, lireParaphe } from "@/lib/memoire";
+import { demander, ecrire, voeu } from "@/lib/monde/etat";
 import Fichier from "./Fichier";
 import { Feuille, Trace } from "./Paraphe";
 import FeuilleProcesVerbal from "./ProcesVerbal";
@@ -144,13 +145,14 @@ export default function Atelier() {
           trancher.current = null;
           setDemande(null); setVue("site");
           setMessages((m) => [...m, { id: suivant++, de: "accord", demande: d, decision }]);
+          if (decision === "signer" || decision === "tout_signer") demander({ coups: voeu.coups + 1 });
           ok(decision);
         };
         setDemande(d); setVue("echange");
       }),
       emettre: (e) => {
         if (e.type === "etape") setEtape({ id: e.etape, rang: e.rang, total: e.total, nom: e.nom });
-        if (e.type === "resultat") setResultats((r) => [...r, e.resultat]);
+        if (e.type === "resultat") { setResultats((r) => [...r, e.resultat]); if (e.resultat.etat === "faite") demander({ faites: voeu.faites + 1 }); }
         if (e.type === "journal") setJournal((j) => [...j, { heure: new Date().toLocaleTimeString("fr-FR"), niveau: e.niveau, texte: e.texte }]);
       },
     });
@@ -189,12 +191,12 @@ export default function Atelier() {
 
   const fait = bilan?.etat === "termine" && vue !== "fichier";
   const choisir = (i: number) => { setDossier(DOSSIERS[i]!); setVue("echange"); void envoyer(EXEMPLES[i]!.demande, true); };
-  const signerCarnet = (c: string[] | null) => { setParaphe(c); garderParaphe(c); };
+  const signerCarnet = (c: string[] | null) => { setParaphe(c); garderParaphe(c); ecrire(c ?? EXEMPLE_CHEMINS, true); };
   // « /atelier?dossier=batiment » ouvre directement ce dossier.
   useEffect(() => {
     if (arrivee.current) return;
     arrivee.current = true;
-    setParaphe(lireParaphe());
+    setParaphe(lireParaphe()); ecrire(lireParaphe() ?? EXEMPLE_CHEMINS, false);
     const voulu = new URLSearchParams(window.location.search).get("dossier") ?? "";
     if (voulu === "tableau") { setDossier("tableau"); setVue("fichier"); } else if (DOSSIERS.includes(voulu)) choisir(DOSSIERS.indexOf(voulu));
   }); // une seule fois, quand tout est prêt
@@ -222,12 +224,12 @@ export default function Atelier() {
       <aside className="rayon">
         <nav aria-label="Dossiers">
           {EXEMPLES.map((x, i) => (
-            <button key={x.metier} type="button" aria-current={dossier === DOSSIERS[i] || undefined} onClick={() => choisir(i)} disabled={reflechit || enCours}>
-              <strong>{x.metier}</strong><span>{x.demande}</span>
+            <button key={x.metier} type="button" className="boite" aria-current={dossier === DOSSIERS[i] || undefined} onClick={() => choisir(i)} disabled={reflechit || enCours}>
+              <span className="boite-etiquette"><strong>{x.metier}</strong><span>{x.demande}</span></span>
             </button>
           ))}
-          <button type="button" aria-current={dossier === "tableau" || undefined} onClick={() => { setDossier("tableau"); setVue("fichier"); }} disabled={reflechit || enCours}>
-            <strong>Votre tableau</strong><span>Un fichier Excel ou CSV, qui ne quitte pas cette page</span>
+          <button type="button" className="boite" aria-current={dossier === "tableau" || undefined} onClick={() => { setDossier("tableau"); setVue("fichier"); }} disabled={reflechit || enCours}>
+            <span className="boite-etiquette"><strong>Votre tableau</strong><span>Un fichier Excel ou CSV, qui ne quitte pas cette page</span></span>
           </button>
         </nav>
         <div className="reglages">

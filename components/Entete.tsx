@@ -5,15 +5,15 @@ import { usePathname } from "next/navigation";
 
 const PAGES = [["/atelier", "Atelier"], ["/gains", "Gains"], ["/verifier", "Vérifier"], ["/dossier", "Projet"]] as const;
 
-/** Les onglets du parapheur : celui de la page ouverte se fond dans sa feuille. */
+/** Une feuille posée en haut de l'écran ; la plume souligne la page ouverte. */
 export default function Entete() {
   const ici = usePathname();
   return (
-    <header className="entete">
+    <header className="entete"><div>
       <Link href="/" className="marque" aria-current={ici === "/" ? "page" : undefined}>Paraphe</Link>
       <nav aria-label="Pages">
-        {PAGES.map(([href, nom]) => <Link key={href} href={href} className="onglet" aria-current={ici === href ? "page" : undefined}>{nom}</Link>)}
+        {PAGES.map(([href, nom]) => <Link key={href} href={href} className="onglet" aria-current={ici === href ? "page" : undefined}>{nom}<svg viewBox="0 0 100 9" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M2 6C20 2 34 7 52 4s30 2 46-1" /></svg></Link>)}
       </nav>
-    </header>
+    </div></header>
   );
 }

@@ -35,7 +35,7 @@ const RGPD = [
 
 export default function Dossier() {
   return (
-    <main id="contenu" className="projet">
+    <main id="contenu" data-heure="jour" className="projet">
       <section className="projet-tete">
         <h1>De la démonstration à l&apos;usage quotidien</h1>
         <p>Un pilote de quatre semaines, sur une seule tâche. Les seuils et les durées sont des points de départ, à fixer avec l&apos;entreprise.</p>
