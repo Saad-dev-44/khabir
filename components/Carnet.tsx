@@ -31,12 +31,12 @@ function dire(g: Geste): string {
 }
 
 /** Le carnet de Paraphe : il regarde une fois, dit ce qu'il a compris, puis refait. Le même ici et dans l'extension. */
-export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, montrerPourMoi, surSigne, surFini, apres, heures, auto }: {
+export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, montrerPourMoi, surSigne, surFini, apres, heures, auto, visite }: {
   terrain: Terrain; armoire: Armoire; paraphe: readonly string[];
   accueil: (o: { commencer: (d: Depart) => Promise<void>; gardees: ReactNode; erreur: ReactNode }) => ReactNode;
   enPhase?: (p: Phase) => void; montrerPourMoi?: (r: Rangee) => Promise<void>; surSigne?: () => void; surFini?: (f: Fini) => void;
   apres?: (f: Fini, reprendre: (g: Gardee) => void) => ReactNode;
-  /** L'extension sait se réveiller à une heure donnée ; une page web, non. */ heures?: boolean; /** Une tâche apprise à refaire tout de suite. */ auto?: string;
+  /** L'extension sait se réveiller à une heure donnée ; une page web, non. */ heures?: boolean; /** Une tâche apprise à refaire tout de suite. */ auto?: string; /** La démonstration se joue seule, du premier geste jusqu'au bout. */ visite?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("accueil");
   const [base, setBase] = useState<Brouillon | null>(null);
@@ -99,6 +99,7 @@ export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, mo
     setTache(t); aller("compris"); setErreur(souci);
   });
 
+  const exemple = base?.rangees[base.exemple];
   const modifier = (i: number, e: Partial<Etape> | null) => {
     const t = { ...tache!, etapes: e ? tache!.etapes.map((x, k) => (k === i ? { ...x, ...e } : x)) : tache!.etapes.filter((_, k) => k !== i) };
     setTache(t); setErreur(verifierTache(t));
@@ -139,10 +140,23 @@ export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, mo
     parti.current = true;
     void armoire.lire().then((l) => { const g = l.find((x) => x.id === auto); if (g) void reprendre(g); });
   });
+  // La visite avance d'elle-même, avec le temps de lire à chaque étape.
+  const guide = useRef(() => {});
+  guide.current = () => {
+    if (phase === "montre" && !gestes.length && exemple) void essayer(() => montrerPourMoi?.(exemple) ?? Promise.resolve());
+    else if (phase === "montre" && clics) void comprendre();
+    else if (phase === "compris" && !seul) setSeul(true);
+    else if (phase === "compris" && choisies.length) partir();
+  };
+  useEffect(() => {
+    if (!visite || !["montre", "compris"].includes(phase) || (phase === "montre" && gestes.length > 0 && !clics)) return;
+    const t = setTimeout(() => guide.current(), phase === "compris" ? 2600 : 1300);
+    return () => clearTimeout(t);
+  }, [visite, phase, gestes.length === 0, clics > 0, seul]); // eslint-disable-line react-hooks/exhaustive-deps
   const stop = () => { arret.current?.abort(); repondre.current?.("arreter"); taper.current?.(); };
   const vers = (g: Gardee, plus: Partial<Gardee>) => essayer(async () => { await armoire.ranger({ ...g, ...plus }); await relire(); });
 
-  const exemple = base?.rangees[base.exemple];
+  const partir = () => { if (seul) surSigne?.(); void lancer({ id: crypto.randomUUID(), tache: tache!, faites: [cleDe(tache!, exemple!)], seul, heure: null, dernier: null }, choisies.map((x) => x.r)); };
   const autres = base ? base.rangees.map((r, i) => ({ r, i })).filter(({ i }) => i !== base.exemple) : [];
   const choisies = autres.filter(({ i }) => !sans.has(i));
   const souci = erreur && <p className="erreur-texte" role="alert">{insecable(erreur)}</p>;
@@ -220,7 +234,7 @@ export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, mo
         </fieldset>
         {souci}
         <div className="actions">
-          <button type="button" className="encre" disabled={!!erreur || !choisies.length} onClick={() => { if (seul) surSigne?.(); void lancer({ id: crypto.randomUUID(), tache, faites: [cleDe(tache, exemple!)], seul, heure: null, dernier: null }, choisies.map((x) => x.r)); }}>
+          <button type="button" className="encre" disabled={!!erreur || !choisies.length} onClick={partir}>
             {seul ? `Signer et lancer ${choisies.length > 1 ? `les ${choisies.length} lignes` : "la ligne"}` : `Refaire sur ${choisies.length > 1 ? `les ${choisies.length} autres lignes` : "l'autre ligne"}`}</button>
           <button type="button" className="lien" onClick={() => void essayer(async () => { await observer(base); aller("montre"); })}>Montrer de nouveau</button>
         </div>
@@ -237,7 +251,7 @@ export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, mo
 
       {phase === "fini" && fini && <>
         <h2 ref={titre} tabIndex={-1}>{fini.resultats.every((r) => r.etat === "faite" || r.etat === "deja") ? "C'est fait." : "J'ai fini ce que je pouvais."}</h2>
-        <p className="carnet-aide">{insecable(fini.message)}{chrono.current.vous > 1500 && ` Vous lui avez montré en ${Math.round(chrono.current.vous / 1000)} secondes.`}</p>
+        <p className="carnet-aide">{insecable(fini.message)}{!visite && chrono.current.vous > 1500 && ` Vous lui avez montré en ${Math.round(chrono.current.vous / 1000)} secondes.`}</p>
         <ol className="avance">{fini.resultats.map((r, i) => <li key={i} data-etat={r.etat}><span>{r.nom}{r.etat !== "faite" && <small>{insecable(r.detail)}</small>}</span><em>{ETATS[r.etat]}</em></li>)}</ol>
         {souci}
         {apres?.(fini, (g) => void reprendre(g))}

@@ -8,13 +8,13 @@
 .moment[data-ici]>:nth-child(2){transition-delay:.26s,.22s}.moment[data-ici]>:nth-child(3){transition-delay:.36s,.32s}
 /* Le jour, les titres sont à l'encre ; la nuit, découpés dans du papier. */
 .moment :is(h1,h2),.dossiers h2{color:var(--titre)}
-.moment h1{font-size:clamp(3.2rem,7.3vw,7.7rem);line-height:.88;letter-spacing:-.05em;font-weight:800}
-.moment h2{font-size:clamp(3.4rem,8vw,8.4rem);line-height:.88;letter-spacing:-.055em;font-weight:800}
+.moment h1{font-size:clamp(3rem,6.5vw,6.9rem);line-height:.96;letter-spacing:-.038em;font-weight:760}
+.moment h2{font-size:clamp(3.2rem,7vw,7.4rem);line-height:.96;letter-spacing:-.04em;font-weight:760}
 .moment p{font-size:clamp(1.1rem,1.45vw,1.42rem);line-height:1.4;max-width:33ch;margin:20px 0 26px;font-weight:500}
 .m0,.m2{width:min(46vw,740px)}
 .m3{inset:var(--haut) 0 92px;width:auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:1.5vh var(--bord) 12px;pointer-events:none}
 .m3>*{pointer-events:auto}.m3 .actions{justify-content:center}
-.m3 h2{font-size:clamp(2.6rem,5.4vw,5.2rem);color:#fff;text-shadow:0 1px 0 #d6dcf4,0 2px 0 #b4bee6,0 3px 0 #8f9cd4,0 14px 30px rgb(0 0 30/.6)}
+.m3 h2{font-size:clamp(2.6rem,5.4vw,5.2rem);color:#fff;text-shadow:0 10px 34px rgb(0 0 30/.6)}
 .m3 p{margin:8px auto 0;color:#fff;max-width:none}
 .m3::before{content:"";position:absolute;inset:calc(var(--haut)*-1) 0 auto;height:270px;z-index:-1;background:linear-gradient(rgb(8 12 64/.94) 50%,transparent)}
 .m3 .actions{color:var(--nuit);background:#fff;border-radius:5px;padding:10px 20px 10px 12px;box-shadow:var(--pile)}
@@ -27,25 +27,25 @@
 .etapes-film button{border:0;border-radius:0;min-height:48px;padding:8px;font-weight:600}.etapes-film [data-vu]{color:var(--nuit)}.etapes-film [aria-current]{color:var(--encre)}
 .dossiers{min-height:100svh;padding:16vh var(--bord) 14vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:40px clamp(30px,6vw,110px);align-items:center}
 .dossiers{position:relative}.dossiers::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgb(240 243 255/.88),rgb(240 243 255/.55) 46%,transparent 78%);-webkit-mask:linear-gradient(transparent,#000 22%,#000 84%,transparent);mask:linear-gradient(transparent,#000 22%,#000 84%,transparent)}
-.dossiers h2{font-size:clamp(3rem,7vw,7.2rem);line-height:.9;letter-spacing:-.05em;font-weight:800}
-.dossiers .boite{padding:22px 100px 22px 26px;margin-top:3px}.dossiers .boite::after{right:34px;width:36px;height:36px;margin-top:-18px}
+.dossiers h2{font-size:clamp(2.8rem,5.8vw,6rem);line-height:.98;letter-spacing:-.038em;font-weight:760}
+.dossiers .boite{padding:22px 100px 22px 26px;margin-top:3px}.dossiers .boite::after{right:38px;width:27px;height:27px;margin-top:-14px}
 .dossiers .boite:nth-child(1){translate:-7px 0}.dossiers .boite:nth-child(2){translate:9px 0}.dossiers .boite:nth-child(3){translate:-2px 0}.dossiers .boite:nth-child(4){translate:12px 0}
 .dossiers .boite:is(:hover,:focus-visible){translate:-46px 0}
 .dossiers .boite-etiquette{padding:15px 20px 17px}.dossiers .boite strong{font-size:clamp(1.6rem,2.5vw,2.35rem)}.dossiers .boite span span{margin-top:5px;font-size:1.06rem}
 .contrat{margin:0 var(--bord) 60px;background:var(--papier);color:var(--nuit);border-radius:4px;box-shadow:var(--pile);padding:clamp(28px,5vw,76px)}
-.fiable{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,5vw,80px);align-items:center;padding-bottom:clamp(40px,5vw,76px);border-bottom:2px solid var(--nuit)}
-.fiable-nombre{font-size:clamp(9rem,23vw,21rem);line-height:.72;letter-spacing:-.07em;font-weight:800;color:var(--encre);padding-bottom:.06em}
-.fiable div p{font-size:clamp(1.05rem,1.35vw,1.22rem);max-width:48ch;margin:20px 0 16px}.fiable a{font-weight:600}
+.vrai{padding-bottom:clamp(36px,4.4vw,66px);border-bottom:2px solid var(--nuit)}
+.vrai-tete{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px clamp(28px,5vw,80px);align-items:end}.vrai h2{font-size:clamp(2.3rem,4.4vw,4.5rem)}.vrai p{font-size:clamp(1.05rem,1.3vw,1.2rem);line-height:1.45;margin-bottom:20px;max-width:52ch}
+.vrai img{display:block;width:100%;height:auto;margin-top:clamp(28px,3.4vw,50px);border-radius:6px;box-shadow:0 0 0 1px rgb(10 14 60/.14),0 30px 60px -18px rgb(10 14 60/.4)}
 .accueil .regles{padding-top:clamp(40px,5vw,76px)}
 .regles ul{list-style:none;margin-top:34px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(24px,4vw,60px)}
 .regles strong{display:block;font-size:1.55rem;letter-spacing:-.03em;line-height:1.15;margin-bottom:8px}
 .mention{margin-top:46px;max-width:92ch;color:var(--gris);font-size:.95rem}
 @media (max-width:900px){
 .piste{height:600vh}.moment{width:auto;right:var(--bord);bottom:96px}.m0,.m2{width:auto}
-.moment h1{font-size:clamp(3rem,15.4vw,6.4rem)}.moment h2{font-size:clamp(3.2rem,16vw,6.6rem)}.moment p{margin:14px 0 16px;max-width:36ch}
+.moment h1{font-size:clamp(2.8rem,13.4vw,6rem)}.moment h2{font-size:clamp(3rem,14.5vw,6.2rem)}.moment p{margin:14px 0 16px;max-width:36ch}
 .m3{inset:var(--haut) 0 76px;padding-bottom:6px}.m3 h2{font-size:3.1rem}.m3 p{margin:4px 0 0}.signer-zone{width:100%;flex:0 1 46vh}.m3 .actions{flex-wrap:nowrap;gap:6px 14px;padding:8px 12px 8px 8px}.m3 .bouton{padding-inline:18px}
 .m5{bottom:92px}.m5 h2{font-size:clamp(2.1rem,9.6vw,4rem)}
 .etapes-film{left:8px;right:8px;bottom:14px}.etapes-film button{font-size:.88rem;padding:6px 2px;letter-spacing:-.01em}
-.dossiers{grid-template-columns:minmax(0,1fr);align-content:center;padding:100px var(--bord) 60px}.dossiers .boite{padding:15px 70px 15px 16px}.dossiers .boite::after{right:21px;width:30px;height:30px;margin-top:-15px}.dossiers .boite:is(:hover,:focus-visible){translate:-8px 0}
-.contrat{margin:0 8px 40px}.fiable,.regles ul{grid-template-columns:minmax(0,1fr)}}
+.dossiers{grid-template-columns:minmax(0,1fr);align-content:center;padding:100px var(--bord) 60px}.dossiers .boite{padding:15px 70px 15px 16px}.dossiers .boite::after{right:25px;width:21px;height:21px;margin-top:-11px}.dossiers .boite:is(:hover,:focus-visible){translate:-8px 0}
+.contrat{margin:0 8px 40px}.vrai-tete,.regles ul{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:600px){.moment{bottom:84px}.moment :is(h1,h2){font-size:clamp(2rem,11vh,3.6rem)}.moment p{font-size:1rem;margin:8px 0 12px}.m3{bottom:76px}.etapes-film{bottom:10px}}

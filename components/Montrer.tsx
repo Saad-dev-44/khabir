@@ -47,8 +47,12 @@ export default function Montrer() {
   const [demain, setDemain] = useState(false);
   const [collage, setCollage] = useState("");
   const [souci, setSouci] = useState<string | null>(null);
+  const [visite, setVisite] = useState(false);
   const [vue, setVue] = useState<"carnet" | "site">("carnet");
 
+  const lanceur = useRef<(() => void) | null>(null);
+  // « /montrer?demo » : la démonstration part toute seule.
+  useEffect(() => { if (terrain && new URLSearchParams(location.search).has("demo")) { history.replaceState(null, "", "/montrer"); lanceur.current?.(); } }, [terrain]);
   useEffect(() => {
     for (const c of ["paraphe.relooke", "paraphe.demain"]) poser(c, false);
     try { sessionStorage.removeItem("paraphe.fichier"); } catch { /* idem */ }
@@ -82,6 +86,7 @@ export default function Montrer() {
   return (
     <main id="contenu" className="montrer" data-heure="nuit" data-vue={vue}>
       <h1 className="lecteur">Montrer une tâche à Paraphe</h1>
+      {visite && <p className="visite" role="status">Démonstration en cours<button type="button" onClick={() => setVisite(false)}>Reprendre la main</button></p>}
       <div className="bascule" role="group" aria-label="Affichage"><button type="button" aria-pressed={vue === "carnet"} onClick={() => setVue("carnet")}>Consignes</button><button type="button" aria-pressed={vue === "site"} onClick={() => setVue("site")}>Site</button></div>
       <section className="plan" aria-label="Le site">
         <div className="toile">
@@ -94,12 +99,14 @@ export default function Montrer() {
         </div>
       </section>
       <section className="carnet-colonne" aria-label="Le carnet">
-        {terrain ? <Carnet terrain={terrain} armoire={armoire} paraphe={paraphe}
-          enPhase={(p) => { if (p !== "fini") setVolet("site"); if (p === "montre") setVue("site"); if (p !== "montre") setVue("carnet"); }}
+        {terrain ? <Carnet terrain={terrain} armoire={armoire} paraphe={paraphe} visite={visite}
+          enPhase={(p) => { if (p !== "fini") setVolet("site"); if (p === "montre") setVue("site"); if (p !== "montre") setVue("carnet"); if (p === "accueil") setVisite(false); }}
           montrerPourMoi={choix ? (r) => pourMoi(choix, r) : undefined}
           surSigne={() => demander({ coups: voeu.coups + 1 })}
           surFini={(f) => { demander({ faites: voeu.faites + 1 }); setPv({ constat: f.constat, sceau: null }); void sceller(f.constat).then((sceau) => setPv((v) => (v?.constat === f.constat ? { constat: f.constat, sceau } : v))); }}
           apres={(f, reprendre) => <>
+            {visite && !demain && <Ensuite faire={() => { setDemain(true); poser("paraphe.demain", true); reprendre({ ...f.gardee, seul: true }); }} />}
+            {visite && demain && <Ensuite faire={() => setVisite(false)} />}
             {f.gardee.tache.source && !demain && (
               <div className="demain"><h3>Et demain ?</h3><p>De nouvelles lignes arrivent dans le tableau. Il les trouve et les fait, sans refaire les anciennes.</p>
                 <button type="button" className="encre" onClick={() => { setDemain(true); poser("paraphe.demain", true); reprendre({ ...f.gardee, seul: true }); }}>Passer à demain matin</button></div>
@@ -109,9 +116,11 @@ export default function Montrer() {
               <li><button type="button" onClick={() => { setVolet("ailleurs"); setVue("site"); }}>Le faire sur mes vrais sites</button></li>
             </ul>
           </>}
-          accueil={({ commencer, gardees, erreur }) => <>
+          accueil={({ commencer, gardees, erreur }) => { lanceur.current = () => { setVisite(true); void choisir(CHOIX.factures!, commencer); }; return <>
             <h2>Montrez-lui une fois.</h2>
-            <p className="carnet-aide">Faites la tâche sur une ligne, comme d&apos;habitude. Il regarde, il comprend, et il fait toutes les autres. Choisissez une tâche pour essayer.</p>
+            <p className="carnet-aide">Faites la tâche sur une ligne, comme d&apos;habitude. Il regarde, il comprend, et il fait toutes les autres.</p>
+            <button type="button" className="encre" onClick={() => lanceur.current?.()}>Regarder la démonstration</button>
+            <h3>Ou essayez vous-même</h3>
             <div className="choix">
               {Object.entries(CHOIX).map(([id, d]) => <button key={id} type="button" className="boite" onClick={() => void choisir(d, commencer)}><span className="boite-etiquette"><strong>{d.nom}</strong><span>{d.texte}</span></span></button>)}
               <button type="button" className="boite" onClick={() => { setVolet("ailleurs"); setVue("site"); }}><span className="boite-etiquette"><strong>N&apos;importe quel site</strong><span>Vos vrais logiciels, avec l&apos;extension Chrome</span></span></button>
@@ -127,11 +136,19 @@ export default function Montrer() {
                 <label className="apport-fichier">Ouvrir un fichier<input className="lecteur" type="file" accept=".xlsx,.csv,.txt,.tsv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void importer(f, commencer); }} /></label></div>
             </details>
             <label className="refonte"><input type="checkbox" checked={refonte} onChange={(e) => { setRefonte(e.target.checked); poser("paraphe.relooke", e.target.checked); void terrain.adresse().then((a) => terrain.ouvrir(a)).catch(() => {}); }} /><span>Changer l&apos;apparence des sites, pour voir s&apos;il se perd</span></label>
-          </>} />
+          </>; }} />
           : <p className="carnet-aide">J&apos;ouvre le site…</p>}
       </section>
     </main>
   );
+}
+
+/** Pendant la visite, le lendemain arrive tout seul. */
+function Ensuite({ faire }: { faire: () => void }) {
+  const f = useRef(faire);
+  f.current = faire;
+  useEffect(() => { const t = setTimeout(() => f.current(), 3200); return () => clearTimeout(t); }, []);
+  return null;
 }
 
 function Ailleurs({ fermer }: { fermer: () => void }) {

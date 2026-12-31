@@ -91,7 +91,7 @@ export default function Routines() {
   if (!jour || !n) return (
     <main id="contenu" className="routines" data-heure="jour">
       <section className="delegation">
-        <h1>Signez une fois. Il&nbsp;s&apos;occupe de la journée.</h1>
+        <h1><span>Signez une fois.</span> <span>Il s&apos;occupe de la journée.</span></h1>
         <p>Vous fixez les limites. Dedans, il lit vos mails et agit seul. Dehors, il vous demande.</p>
         <ol>
           {article("factures", "Les factures", <>

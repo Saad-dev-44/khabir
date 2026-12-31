@@ -1,5 +1,6 @@
 "use client";
 
+import { DEBUTS } from "@/lib/debuts";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -283,6 +284,7 @@ export default function Atelier() {
       <section className="chat" aria-label="Échange avec Paraphe">
         <div className="fil" ref={fil} role="log" aria-label="Conversation" tabIndex={0}>
           {messages.length === 0 && <p className="bulle paraphe">Bonjour. Choisissez un dossier, ou écrivez-moi la tâche comme à un collègue.</p>}
+          {messages.length === 0 && !recette && <ul className="debuts" aria-label="Exemples de demandes">{DEBUTS.map((t) => <li key={t}><button type="button" onClick={() => void envoyer(t)}>{insecable(t)}</button></li>)}</ul>}
           {messages.map((m) => (m.de === "accord"
             ? <Signature key={m.id} demande={m.demande} decision={m.decision} paraphe={paraphe} />
             : <p key={m.id} className={`bulle ${m.de}`}><span className="lecteur">{m.de === "vous" ? "Vous : " : "Paraphe : "}</span>{insecable(m.texte)}</p>))}

@@ -72,7 +72,7 @@ export default function Film() {
         <div {...moments(0)}>
           <h1>Il fait le travail. Vous signez.</h1>
           <p>Montrez une tâche une seule fois, dans vos sites. Paraphe la refait sur toutes les lignes, chaque jour.</p>
-          <div className="actions"><Link className="bouton" href="/montrer">Lui montrer une tâche</Link><button type="button" className="lien" onClick={() => aller(1)}>Voir comment</button></div>
+          <div className="actions"><Link className="bouton" href="/montrer">Lui montrer une tâche</Link><Link className="lien" href="/montrer?demo">Regarder la démonstration</Link></div>
         </div>
         <div {...moments(1)}><h2>Il regarde.</h2><p>Vous faites la première ligne, comme d&apos;habitude. Il retient chaque clic et chaque valeur.</p></div>
         <div {...moments(2)}><h2>Il refait.</h2><p>Toutes les autres lignes, sous vos yeux. S&apos;il manque une information, il la met de côté.</p></div>

@@ -29,7 +29,7 @@ export const FILM: Acte[] = [
 export const PAGES: Record<Exclude<Plan, "film">, Acte> = {
   atelier: { vues: [vue([-34, 24, 58], [2, 5, -8], 46, 0, 0, 0.16), vue([-20, 26, 60], [0, 4, 0], 56, 0, 0.1, 0.4)], heure: NUIT, feuilles: RANGE },
   gains: { vues: [vue([-22, 27, 76], [0, 7, 0], 38, 0.23, -0.1, 0.2), vue([-34, 42, 96], [0, 8, 2], 50, 0, 0.12, 0.2)], heure: MATIN, feuilles: RANGE },
-  verifier: { vues: [vue([-18, 28, 44], [0, 0, 1], 42, 0.17, -0.02, 0.3), vue([-10, 60, 74], [0, 0, 2], 48, 0, 0.0, 0.2)], heure: SOIR, feuilles: ARRET },
+  verifier: { vues: [vue([-18, 28, 44], [0, 0, 1], 42, 0.05, 0.13, 0.3), vue([-10, 60, 74], [0, 0, 2], 48, 0, 0.0, 0.2)], heure: SOIR, feuilles: ARRET },
   routines: { vues: [vue([44, 26, 62], [-6, 6, -6], 42, 0.2, 0, 0.18), vue([24, 40, 78], [0, 5, 0], 52, 0, 0.1, 0.2)], heure: MATIN, feuilles: FILE },
   projet: { vues: [vue([-66, 58, 74], [10, 0, -8], 40, 0.2, 0, 0.1), vue([-40, 88, 104], [0, 0, 0], 50, 0, 0.17, 0.1)], heure: AUBE, feuilles: RANGE },
 };

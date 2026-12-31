@@ -15,7 +15,7 @@ tbody tr:nth-child(even) td{background:#f8fafb}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #e2e6ec;vertical-align:top}
 th{white-space:nowrap;font-weight:600;color:#46536b}
-td{white-space:pre-line}
+td{white-space:pre-line}body:is([data-pret=fournisseurs],[data-pret=devis],[data-pret=candidatures]) td{white-space:nowrap}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;max-width:620px}
 .champ{display:grid;gap:4px;align-content:start}.large,.actions{grid-column:1/-1}
 label{font-size:12.5px;color:#46536b}
@@ -31,3 +31,7 @@ button{font:inherit;padding:8px 14px;border:1px solid #aeb8c6;border-radius:3px;
 #paraphe-main{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9;pointer-events:none;transition:transform .3s cubic-bezier(.3,.7,.3,1);
 background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231624d8' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
 @media (prefers-reduced-motion:reduce){#paraphe-main{transition:none}}
+
+/* Fenêtre étroite : les longues adresses se coupent à l'écran, le statut reste visible. */
+@media (max-width:760px){th,td{padding:7px 6px}body:is([data-pret=fournisseurs],[data-pret=devis],[data-pret=candidatures]) td{max-width:128px;overflow:hidden;text-overflow:ellipsis}main{margin:12px;padding:16px}}
+@media (max-width:660px){table{font-size:12px}th,td{padding:7px 4px}body:is([data-pret=fournisseurs],[data-pret=devis],[data-pret=candidatures]) td{max-width:94px}nav{gap:0 13px;font-size:12px}}

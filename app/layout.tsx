@@ -10,7 +10,10 @@ import "./styles/pages.css";
 import "./styles/carnet.css";
 import "./styles/routines.css";
 
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {
+  metadataBase: new URL(site ? `https://${site}` : "http://localhost:3000"),
+  openGraph: { siteName: "Paraphe", locale: "fr_FR", type: "website" }, twitter: { card: "summary_large_image" },
   title: "Paraphe : il fait le travail, vous signez",
   description: "Montrez une tâche une seule fois : Paraphe la refait sur toutes les autres, chaque jour, dans les limites que vous avez signées.",
 };

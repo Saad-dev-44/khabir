@@ -5,7 +5,7 @@ import { type Hypotheses, calculerGains } from "@/lib/gains";
 import { demander } from "@/lib/monde/etat";
 import { type Mesure, lireMesure } from "@/lib/memoire";
 
-const DEPART: Record<keyof Hypotheses, string> = { lignesParMois: "200", minutesAvant: "6", minutesApres: "0.5", coutHoraire: "32", coutMensuel: "90", miseEnPlace: "2500" };
+const DEPART: Record<keyof Hypotheses, string> = { lignesParMois: "200", minutesAvant: "6", minutesApres: "0,5", coutHoraire: "32", coutMensuel: "90", miseEnPlace: "2500" };
 const MAX: Hypotheses = { lignesParMois: 100000, minutesAvant: 480, minutesApres: 480, coutHoraire: 1000, coutMensuel: 100000, miseEnPlace: 1000000 };
 const NOMS: Record<keyof Hypotheses, string> = {
   lignesParMois: "Lignes traitées par mois", minutesAvant: "Minutes par ligne à la main", minutesApres: "Minutes par ligne pour relire et signer",
@@ -19,7 +19,7 @@ export default function Gains() {
   const [saisie, setSaisie] = useState(DEPART);
   const [mesure, setMesure] = useState<Mesure | null>(null);
   useEffect(() => setMesure(lireMesure()), []);
-  const h = Object.fromEntries(Object.entries(MAX).map(([k, max]) => [k, Math.min(max, Math.max(0, Number(saisie[k as keyof Hypotheses]) || 0))])) as unknown as Hypotheses;
+  const h = Object.fromEntries(Object.entries(MAX).map(([k, max]) => [k, Math.min(max, Math.max(0, Number(saisie[k as keyof Hypotheses].replace(/\s/g, "").replace(",", ".")) || 0))])) as unknown as Hypotheses;
   const g = calculerGains(h);
   const mois = Array.from({ length: 12 }, (_, i) => g.netParMois * (i + 1) - h.miseEnPlace);
   const haut = Math.max(0, ...mois);
@@ -32,8 +32,8 @@ export default function Gains() {
   useEffect(() => { demander({ gains: cle.split(",").map(Number) }); }, [cle]);
 
   const trou = (id: keyof Hypotheses) => (
-    <input type="number" inputMode="decimal" min={0} max={MAX[id]} step="any" aria-label={NOMS[id]} value={saisie[id]}
-      style={{ width: `${Math.max(2, saisie[id].length) * 0.62 + 0.5}em` }} onChange={(e) => setSaisie((s) => ({ ...s, [id]: e.target.value }))} />
+    <input type="text" inputMode="decimal" maxLength={8} autoComplete="off" aria-label={NOMS[id]} value={saisie[id]}
+      style={{ width: `${Math.max(2, saisie[id].length) * 0.62 + 0.5}em` }} onChange={(e) => setSaisie((s) => ({ ...s, [id]: e.target.value.replace(/[^\d.,\s]/g, "") }))} />
   );
   return (
     <div className="gains">
@@ -47,7 +47,7 @@ export default function Gains() {
         <p className="gains-note">Les chiffres de départ sont des exemples, pas des résultats mesurés.</p>
         {mesure && (
           <p className="mesure">Pendant votre dernier essai, vous avez mis {duree(mesure.minutes)} par ligne pour relire et signer, sur {mesure.lignes} {mesure.lignes > 1 ? "lignes" : "ligne"}.
-            <button type="button" onClick={() => setSaisie((s) => ({ ...s, minutesApres: String(Math.max(0.01, Math.round(mesure.minutes * 100) / 100)) }))}>Utiliser ma mesure</button></p>
+            <button type="button" onClick={() => setSaisie((s) => ({ ...s, minutesApres: String(Math.max(0.01, Math.round(mesure.minutes * 100) / 100)).replace(".", ",") }))}>Utiliser ma mesure</button></p>
         )}
       </section>
       <section className="gains-resultat" aria-label="Résultat">

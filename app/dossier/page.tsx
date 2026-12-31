@@ -1,3 +1,4 @@
+import Pied from "@/components/Pied";
 import Examen from "@/components/Examen";
 import { NOTE, NOTES } from "@/lib/examen";
 import type { Metadata } from "next";
@@ -36,7 +37,7 @@ const RGPD = [
 ];
 
 export default function Dossier() {
-  return (
+  return (<>
     <main id="contenu" data-heure="jour" className="projet">
       <section className="projet-tete">
         <h1>De la démonstration à l&apos;usage quotidien</h1>
@@ -80,5 +81,6 @@ export default function Dossier() {
         </div>
       </section>
     </main>
-  );
+    <Pied />
+  </>);
 }

@@ -64,6 +64,8 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 ## Démonstration en 2 minutes
 
+Sans rien toucher : `/montrer?demo` joue la tâche entière toute seule, lendemain compris. « Reprendre la main » l'arrête à tout moment.
+
 1. **Montrer**, « Saisir des factures » : cliquer dans un champ puis sur une valeur, enregistrer, « J'ai fini ».
 2. Choisir « Je signe une fois » et lancer : il fait les sept autres, et met de côté celle qui n'a pas d'échéance.
 3. « Passer à demain matin » : il trouve les nouvelles lignes et ne refait pas les anciennes.
@@ -121,6 +123,8 @@ Les pages disent ce qu'elles veulent (`lib/monde/etat.ts`), la ville s'y rend : 
 - La lumière est calculée d'avance dans Blender, en trois parts séparées (soleil, ciel, rebond). Les couleurs se règlent en direct : matin, soir, nuit, alerte.
 - La définition baisse seule si la machine peine. Sans vraie carte graphique, la ville ne bouge plus que quand on agit. Sans 3D du tout, une image fixe la remplace et on signe à plat.
 - Avec « réduire les animations », rien ne bouge seul.
+
+Les captures de l'accueil et l'image de partage viennent de l'outil lui-même : `node scripts/captures.mjs <dossier>`.
 
 Pour la refaire : `python scripts/monde/ville.py <dossier> cuire` (Python avec `bpy` 5.3 et `numpy`), convertir les images en WebP ou AVIF et compresser les `.bin` avec `gzip -9` dans `public/monde/`, puis `node scripts/monde/images.mjs <dossier>`.
 

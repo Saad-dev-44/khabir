@@ -38,7 +38,7 @@ async function ouvrir(options = {}, chemin = "/atelier", avec = nav) {
   const ctx = await avec.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, les animations prennent tout le processeur
   const p = await ctx.newPage();
   p.setDefaultTimeout(20_000);
-  p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
+  p.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/rien") && erreurs.push(m.text())); // « /rien » : la page introuvable, visitée exprès
   p.on("pageerror", (e) => erreurs.push(e.message));
   await p.goto(SANS + chemin);
   return p;
@@ -63,6 +63,7 @@ const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor(
 const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
 
 const seul = process.argv[2]; // facultatif : un mot du nom du parcours à lancer seul
+const VILLE = "comptabilité, puis relance sans doublon";
 const tests = {
   async "mon tableau : lire, affiner, signer, repartir avec de vrais fichiers"() {
     const p = await ouvrir();
@@ -153,6 +154,39 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     assert.equal(appels.length, 1);
     assert.ok(!appels[0].corps.includes("votre tableau"), "l'ancien échange reste privé");
   },
+  async "la démonstration se joue seule, et rend la main"() {
+    const p = await ouvrir({}, "/montrer?demo");
+    await p.getByText("Démonstration en cours").waitFor();
+    await p.getByText("6 faites, 1 incomplète.").waitFor({ timeout: 40_000 });
+    await p.getByText("3 faites, 1 incomplète.").waitFor({ timeout: 40_000 });
+    await p.getByText("Démonstration en cours").waitFor({ state: "detached" });
+    assert.ok(p.url().endsWith("/montrer"), "recharger la page ne relance pas la démonstration");
+    await p.goto(`${SANS}/montrer?demo`);
+    await p.getByRole("button", { name: "Reprendre la main" }).click();
+    await p.waitForTimeout(3500);
+    assert.equal(await p.getByRole("button", { name: "Arrêter" }).count(), 0, "plus rien n'avance sans le visiteur");
+  },
+  async "falsifier l'exemple d'un procès-verbal"() {
+    const p = await ouvrir({}, "/verifier");
+    await p.getByRole("button", { name: "Essayer avec un exemple" }).click();
+    await p.getByRole("heading", { name: "Intact" }).waitFor();
+    await p.getByRole("button", { name: "Falsifier un montant" }).click();
+    await p.getByRole("heading", { name: "Modifié", exact: true }).waitFor();
+    assert.ok((await p.locator(".pv").textContent()).includes("7 890,00 €"), "le montant falsifié est celui que l'on juge");
+    await p.getByRole("button", { name: "Remettre le vrai montant" }).click();
+    await p.getByRole("heading", { name: "Intact" }).waitFor();
+  },
+  async "calculer avec une virgule, demander d'un clic, se tromper d'adresse"() {
+    const p = await ouvrir({}, "/gains");
+    await p.getByLabel(/pour relire et signer/).fill("1,5");
+    await p.getByText(/^15 h$/).waitFor();
+    await p.goto(`${SANS}/atelier`);
+    await p.getByRole("button", { name: /^Relance les devis/ }).click();
+    await p.getByRole("button", { name: "Lancer le plan" }).waitFor();
+    assert.equal((await p.goto(`${SANS}/rien`)).status(), 404);
+    await p.getByRole("link", { name: "Revenir à l'accueil" }).click();
+    await p.getByRole("heading", { level: 1, name: /Il fait le travail/ }).waitFor();
+  },
   async "le dossier de projet"() {
     const p = await ouvrir();
     await p.getByRole("link", { name: "Projet", exact: true }).click();
@@ -164,7 +198,7 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de débordement sur ${u}`);
     }
   },
-  async "comptabilité, puis relance sans doublon"() {
+  async [VILLE]() {
     const p = await ouvrir({ reducedMotion: "no-preference", viewport: { width: 1100, height: 700 } }, "/", nav3d);
     await p.locator(".monde[data-pret]").waitFor({ state: "attached" });
     await p.waitForTimeout(600);
@@ -402,11 +436,11 @@ let rates = 0;
 try {
   await Promise.all([pret(SANS), pret(AVEC)]);
   const file = Object.entries(tests).filter(([nom]) => !seul || nom.includes(seul));
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let x = file.shift(); x; x = file.shift()) {
-      try { await x[1](); console.log(`ok     ${x[0]}`); } catch (e) { rates++; console.log(`ÉCHEC  ${x[0]}\n${e.stack}`); }
-    }
-  }));
+  const passer = async ([nom, jouer]) => { try { await jouer(); console.log(`ok     ${nom}`); } catch (e) { rates++; console.log(`ÉCHEC  ${nom}\n${e.stack}`); } };
+  // La ville en 3D passe seule : sans carte graphique, elle et les autres parcours se voleraient le processeur.
+  const ville = file.findIndex(([nom]) => nom === VILLE);
+  if (ville >= 0) await passer(file.splice(ville, 1)[0]);
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let x = file.shift(); x; x = file.shift()) await passer(x); }));
   if (erreurs.length) { rates++; console.log("Erreurs dans la console :", [...new Set(erreurs)]); }
 } finally {
   await Promise.all([nav.close(), nav3d.close()]);
