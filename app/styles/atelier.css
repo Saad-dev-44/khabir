@@ -1,5 +1,5 @@
 /* L'atelier : les boîtes à gauche, la feuille de travail au milieu, l'échange à droite, la ville la nuit derrière. */
-:root:has(.app) .entete{padding-inline:clamp(14px,1.6vw,36px)}
+@media (min-width:901px){:root:has(.app) .entete{padding-inline:clamp(14px,1.6vw,36px)}}
 .app{height:calc(100dvh - var(--haut));min-height:560px;display:grid;grid-template-columns:238px minmax(0,1fr) 372px;gap:0 18px;padding:8px clamp(14px,1.6vw,36px) 22px;max-width:1880px;margin:0 auto}
 .rayon{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:0;overflow:visible}
 .rayon nav{display:grid;gap:2px}
