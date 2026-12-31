@@ -1,0 +1,179 @@
+// Parcours complets dans un vrai Chromium. Avant : npm run build. Lance ses propres serveurs, puis les arrête.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
+import { chromium } from "playwright";
+
+const SANS = "http://localhost:3210";
+const AVEC = "http://localhost:3211";
+const captures = new URL("./captures/", import.meta.url).pathname;
+mkdirSync(captures, { recursive: true });
+
+// Faux serveur Claude : vérifie notre demande et renvoie la réponse voulue par chaque test.
+let recu = null;
+let simuler = () => ({});
+const faux = createServer((req, res) => {
+  let b = "";
+  req.on("data", (d) => (b += d)).on("end", () => {
+    recu = JSON.parse(b);
+    const { statut = 200, texte = "", fin = "end_turn" } = simuler();
+    res.writeHead(statut, { "content-type": "application/json" });
+    res.end(JSON.stringify(statut === 200
+      ? { id: "m", type: "message", role: "assistant", model: "x", content: texte ? [{ type: "text", text: texte }] : [], stop_reason: fin, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }
+      : { type: "error", error: { type: "api_error", message: "panne" } }));
+  });
+}).listen(3212);
+
+const next = (port, env) => spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", port],
+  { env: { ...process.env, ANTHROPIC_API_KEY: "", ...env }, stdio: ["ignore", "ignore", "inherit"] });
+const serveurs = [next("3210", {}), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", KHABIR_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
+const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fetch(u)).ok) return; } catch { /* pas encore */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error(`${u} ne répond pas`); };
+
+const nav = await chromium.launch();
+const erreurs = [];
+async function ouvrir(options = {}) {
+  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(20_000);
+  p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
+  p.on("pageerror", (e) => erreurs.push(e.message));
+  await p.goto(SANS);
+  return p;
+}
+const site = (p) => p.frameLocator("iframe");
+const lancer = async (p, metier) => {
+  await p.getByRole("button", { name: metier }).click();
+  await p.getByLabel("Aller vite").check();
+  await p.getByRole("button", { name: "Lancer le plan" }).click();
+};
+const signer = (p) => p.getByRole("button", { name: "Signer", exact: true });
+const etats = (p) => p.locator(".pastille").allTextContents();
+const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor();
+const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
+
+const tests = {
+  async "comptabilité, puis relance sans doublon"() {
+    const p = await ouvrir();
+    await photo(p, "1-accueil", { fullPage: true });
+    await lancer(p, "Comptabilité");
+    await signer(p).waitFor();
+    await photo(p, "2-signature");
+    assert.equal(await site(p).locator("#tableau-ecritures tbody tr").count(), 0, "rien avant l'accord");
+    await signer(p).click();
+    await p.getByRole("button", { name: /Signer aussi/ }).click();
+    await fini(p);
+    assert.deepEqual(await etats(p), ["Faite", "Faite", "Incomplète", "Faite"]);
+    assert.equal(await site(p).locator("#tableau-ecritures tbody tr").count(), 3);
+    await photo(p, "3-resultat", { fullPage: true });
+    const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /CSV/ }).click()]);
+    assert.equal(f.suggestedFilename(), "journal-khabir.csv");
+    await p.getByRole("button", { name: "Relancer le plan" }).click();
+    await p.getByRole("button", { name: "Arrêter" }).waitFor();
+    await fini(p);
+    assert.deepEqual(await etats(p), ["Déjà présente", "Déjà présente", "Incomplète", "Déjà présente"]);
+  },
+  async "bâtiment après une refonte des sites"() {
+    const p = await ouvrir();
+    await p.getByLabel(/refonte/).check();
+    await lancer(p, "Bâtiment");
+    await signer(p).waitFor();
+    await photo(p, "4-refonte");
+    await p.getByRole("button", { name: /Signer aussi/ }).click();
+    await fini(p);
+    assert.deepEqual(await etats(p), ["Faite", "Faite", "Faite", "Incomplète"]);
+    assert.ok((await p.locator(".journal").textContent()).includes("s'appelle maintenant"));
+  },
+  async "les autres destinations après une refonte"() {
+    for (const metier of ["Comptabilité", "Recrutement"]) {
+      const q = await ouvrir();
+      await q.getByLabel(/refonte/).check();
+      await lancer(q, metier);
+      await q.getByRole("button", { name: /Signer aussi/ }).click();
+      await fini(q);
+      assert.deepEqual(await etats(q), metier === "Recrutement" ? ["Faite", "Faite", "Faite", "Incomplète"] : ["Faite", "Faite", "Incomplète", "Faite"]);
+    }
+  },
+  async "formulaire modifié pendant la lecture, puis arrêt"() {
+    const p = await ouvrir();
+    await lancer(p, "Recrutement");
+    await signer(p).waitFor();
+    await site(p).locator("#rdv-objet").fill("Objet changé à la main");
+    await signer(p).click();
+    await p.getByText(/a changé pendant/).waitFor();
+    assert.ok((await p.locator(".bon dl").textContent()).includes("Objet changé à la main"));
+    await p.getByRole("button", { name: "Arrêter" }).click();
+    await fini(p);
+    assert.equal(await site(p).locator("#tableau-rdv tbody tr").count(), 0);
+  },
+  async "chat : modifier, expliquer, refuser"() {
+    const p = await ouvrir();
+    const dire = async (t) => { await p.getByLabel("Votre message").fill(t); await p.getByRole("button", { name: "Envoyer", exact: true }).click(); await p.locator(".attente").waitFor({ state: "detached" }); };
+    const dernier = async () => p.locator(".bulle.khabir").last().textContent();
+    await p.getByRole("button", { name: "Bâtiment" }).click();
+    await p.getByRole("button", { name: "Lancer le plan" }).waitFor();
+    await dire("seulement plus de 15 jours");
+    assert.match(await dernier(), /Plan modifié.*«\s15\s»/s);
+    await dire("explique l'étape 6");
+    assert.match(await dernier(), /accord/);
+    await dire("paie toutes les factures");
+    assert.match(await dernier(), /ni supprimer ni payer/);
+    await dire("<img src=x onerror=alert(1)>");
+    assert.equal(await p.locator(".fil img").count(), 0);
+  },
+  async "mobile et clavier"() {
+    const p = await ouvrir({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+    await photo(p, "5-mobile");
+    await lancer(p, "Bâtiment");
+    await signer(p).waitFor();
+    await p.waitForTimeout(700);
+    await photo(p, "6-mobile-signature");
+    assert.equal(await p.evaluate(() => document.activeElement?.id), "bon-titre");
+    assert.ok((await p.locator(".bon dd.long").evaluate((e) => e.scrollHeight <= e.clientHeight + 1)), "tout le message est visible avant de signer");
+    await p.keyboard.press("Tab");
+    while (!(await p.evaluate(() => document.activeElement?.textContent === "Signer"))) await p.keyboard.press("Tab");
+    await p.keyboard.press("Enter");
+    await p.locator(".tampon").first().waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  },
+  async "API : contrôles et passage par Claude"() {
+    const corps = { message: "Relance les devis", historique: [], recette: null, bilan: null };
+    const poster = (u, c = corps, origine = u) => fetch(`${u}/api/assistant`, { method: "POST", headers: { origin: origine, "content-type": "application/json" }, body: typeof c === "string" ? c : JSON.stringify(c) });
+    assert.equal((await poster(SANS, corps, "https://ailleurs.example")).status, 403);
+    assert.equal((await poster(SANS, "{")).status, 400);
+    assert.equal((await poster(SANS, { ...corps, message: "x".repeat(601) })).status, 400);
+    assert.equal((await poster(SANS, "x".repeat(40_000))).status, 413);
+    const local = await (await poster(SANS)).json();
+    assert.equal(local.mode, "local");
+
+    simuler = () => ({ texte: JSON.stringify({ reponse: "Plan prêt.", recette: local.recette }) });
+    const ok = await (await poster(AVEC)).json();
+    assert.deepEqual([ok.mode, ok.reponse], ["claude", "Plan prêt."]);
+    assert.equal(recu.output_config.format.type, "json_schema");
+    assert.ok(!JSON.stringify(recu).includes("tilleuls"), "les données des sites ne partent pas chez Claude");
+    simuler = () => ({ texte: JSON.stringify({ reponse: "x", recette: { ...local.recette, champs: [] } }) });
+    assert.equal((await (await poster(AVEC)).json()).raison, "reponse", "recette hors catalogue refusée");
+    simuler = () => ({ fin: "refusal" });
+    assert.equal((await (await poster(AVEC)).json()).raison, "reponse");
+    simuler = () => ({ statut: 400 });
+    assert.equal((await (await poster(AVEC)).json()).raison, "panne");
+    let raison;
+    for (let i = 0; i < 3; i++) raison = (await (await poster(AVEC)).json()).raison;
+    assert.equal(raison, "quota");
+  },
+};
+
+let rates = 0;
+try {
+  await Promise.all([pret(SANS), pret(AVEC)]);
+  await Promise.all(Object.entries(tests).map(async ([nom, t]) => {
+    try { await t(); console.log(`ok     ${nom}`); } catch (e) { rates++; console.log(`ÉCHEC  ${nom}\n${e.stack}`); }
+  }));
+  if (erreurs.length) { rates++; console.log("Erreurs dans la console :", [...new Set(erreurs)]); }
+} finally {
+  await nav.close();
+  serveurs.forEach((s) => s.kill());
+  faux.close();
+}
+process.exit(rates ? 1 : 0);
