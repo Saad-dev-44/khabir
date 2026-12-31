@@ -33,7 +33,7 @@ const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fet
 const nav = await chromium.launch();
 const erreurs = [];
 async function ouvrir(options = {}) {
-  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, la scène animée prend tout le processeur
   const p = await ctx.newPage();
   p.setDefaultTimeout(20_000);
   p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
@@ -61,6 +61,7 @@ const etats = (p) => p.locator(".pv .pastille").allTextContents();
 const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor();
 const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
 
+const seul = process.argv[2]; // facultatif : un mot du nom du parcours à lancer seul
 const tests = {
   async "mon tableau : lire, affiner, signer, repartir avec de vrais fichiers"() {
     const p = await ouvrir();
@@ -157,7 +158,7 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     }
   },
   async "comptabilité, puis relance sans doublon"() {
-    const p = await ouvrir();
+    const p = await ouvrir({ reducedMotion: "no-preference" });
     await p.waitForTimeout(600);
     await photo(p, "1-accueil");
     await photo(p, "1-page", { fullPage: true });
@@ -277,8 +278,11 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
 let rates = 0;
 try {
   await Promise.all([pret(SANS), pret(AVEC)]);
-  await Promise.all(Object.entries(tests).map(async ([nom, t]) => {
-    try { await t(); console.log(`ok     ${nom}`); } catch (e) { rates++; console.log(`ÉCHEC  ${nom}\n${e.stack}`); }
+  const file = Object.entries(tests).filter(([nom]) => !seul || nom.includes(seul));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let x = file.shift(); x; x = file.shift()) {
+      try { await x[1](); console.log(`ok     ${x[0]}`); } catch (e) { rates++; console.log(`ÉCHEC  ${x[0]}\n${e.stack}`); }
+    }
   }));
   if (erreurs.length) { rates++; console.log("Erreurs dans la console :", [...new Set(erreurs)]); }
 } finally {
