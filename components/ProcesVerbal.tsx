@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { EtatLigne } from "@/lib/moteur";
 import type { ProcesVerbal } from "@/lib/proces-verbal";
 import { insecable } from "@/lib/recette";
+import Tampon from "./Tampon";
 import { HAUTEUR, LARGEUR } from "@/lib/trace";
 
 const ETATS: Record<EtatLigne, string> = {
@@ -29,15 +30,7 @@ export default function FeuilleProcesVerbal({ pv: { constat: c, sceau } }: { pv:
           <p>{c.titre}, le {jour(c.debut)}, de {heure(c.debut)} à {heure(c.fin)}.</p>
           {c.conditions.length > 0 && <p>Conditions : {insecable(c.conditions.join(" ; "))}.</p>}
         </div>
-        {sceau && (
-          <svg className="tampon" viewBox="0 0 150 150" role="img" aria-label={`Scellé le ${jour(sceau.heure)} à ${heure(sceau.heure)}`}>
-            <circle cx="75" cy="75" r="70" /><circle cx="75" cy="75" r="49" />
-            <path id="arc" d="M75 75m-55 0a55 55 0 1 1 110 0a55 55 0 1 1-110 0" stroke="none" />
-            <text className="tour"><textPath href="#arc" startOffset="0" textLength="338">Paraphe scellé Paraphe scellé Paraphe scellé </textPath></text>
-            <text x="75" y="71" textAnchor="middle">{new Date(sceau.heure).toLocaleDateString("fr-FR")}</text>
-            <text x="75" y="91" textAnchor="middle">{heure(sceau.heure)}</text>
-          </svg>
-        )}
+        {sceau && <Tampon titre={`Scellé le ${jour(sceau.heure)} à ${heure(sceau.heure)}`} lignes={[new Date(sceau.heure).toLocaleDateString("fr-FR"), heure(sceau.heure)]} />}
       </header>
       <ol>
         {c.lignes.map((l, i) => (

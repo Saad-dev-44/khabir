@@ -32,20 +32,18 @@ const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fet
 
 const nav = await chromium.launch();
 const erreurs = [];
-async function ouvrir(options = {}) {
-  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, la scène animée prend tout le processeur
+async function ouvrir(options = {}, chemin = "/atelier") {
+  const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options }); // sans carte graphique, les animations prennent tout le processeur
   const p = await ctx.newPage();
   p.setDefaultTimeout(20_000);
   p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
   p.on("pageerror", (e) => erreurs.push(e.message));
-  await p.goto(SANS);
-  await p.getByText("Options", { exact: true }).click();
-  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await p.goto(SANS + chemin);
   return p;
 }
 const site = (p) => p.frameLocator("iframe");
 const lancer = async (p, metier) => {
-  await p.getByLabel("Aller vite").check(); // avant : le choix d'un dossier fait défiler la page
+  await p.getByLabel("Aller vite").check();
   await p.getByRole("button", { name: metier }).click();
   await p.getByRole("button", { name: "Lancer le plan" }).click();
 };
@@ -58,6 +56,7 @@ const dessiner = async (p) => {
 };
 const signer = (p) => p.getByRole("button", { name: "Signer", exact: true });
 const etats = (p) => p.locator(".pv .pastille").allTextContents();
+const vers = (p, vue) => p.locator(".vues").getByRole("button", { name: vue, exact: true }).click();
 const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor();
 const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
 
@@ -73,7 +72,7 @@ const tests = {
     await p.locator(".erreur-texte").waitFor();
     await p.locator("input[type=file]").setInputFiles({ name: "clients.csv", mimeType: "text/csv", buffer: Buffer.from("Client;E-mail;Montant;\xc9tat\nZo\xe9;zoe@z.example;900,00;D\xfb\nL\xe9o;leo@l.example;100,00;D\xfb\nIda;ida-sans-adresse;800,00;D\xfb\n<b>Ugo</b>;ugo@u.example;700,00;R\xe9gl\xe9", "latin1") });
     await p.getByText("4 lignes et 4 colonnes lues").waitFor();
-    await photo(p, "7-tableau", { fullPage: true });
+    await photo(p, "7-tableau");
     await p.getByRole("button", { name: "Préparer le plan" }).click();
     await p.getByLabel("Votre message").fill("seulement plus de 500 €");
     await p.getByRole("button", { name: "Envoyer", exact: true }).click();
@@ -84,20 +83,25 @@ const tests = {
     await p.getByRole("button", { name: /Signer aussi/ }).click();
     await fini(p);
     assert.deepEqual(await etats(p), ["Faite", "Incomplète", "Faite"]);
-    await photo(p, "8-releve", { fullPage: true });
     const prendre = async (nom) => { const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: nom }).click()]); const c = `${captures}${f.suggestedFilename()}`; await f.saveAs(c); return c; };
-    const zip = await prendre(/Brouillons/);
+    await vers(p, "À emporter");
+    await photo(p, "9-emporter");
+    const zip = await prendre("Télécharger les fichiers");
     const noms = execFileSync("python3", ["-I", "-c", "import sys,zipfile,email,email.policy\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\nfor n in z.namelist():\n m=email.message_from_bytes(z.read(n),policy=email.policy.default);print(m['to'],'|',m['subject'],'|',len(m.get_content())>40)", zip], { encoding: "utf8" });
     assert.equal(noms, "zoe@z.example | Votre dossier : Zoé | True\nugo@u.example | Votre dossier : <b>Ugo</b> | True\n");
-    const w = JSON.parse(readFileSync(await prendre(/n8n/), "utf8"));
+    const w = JSON.parse(readFileSync(await prendre("Automatiser avec n8n"), "utf8"));
     assert.equal(w.nodes.length, 10);
     assert.ok(!JSON.stringify(w).includes("zoe@"), "aucune ligne du tableau dans le workflow");
     assert.ok(appels.every((x) => x.url.endsWith("/api/sceau") && /^\{"empreinte":"[0-9a-f]{64}"\}$/.test(x.corps)), "seule l'empreinte part au serveur");
+    const preuve = await prendre("Télécharger la preuve");
+    await vers(p, "Procès-verbal");
     await p.locator(".tampon").waitFor();
+    await photo(p, "8-releve");
+    await vers(p, "À emporter");
+    await p.getByRole("link", { name: /Calculer ce que/ }).click();
     await p.getByRole("button", { name: "Utiliser ma mesure" }).click();
-    await photo(p, "8-releve", { fullPage: true });
-    const preuve = await prendre("Procès-verbal");
-    await p.getByRole("link", { name: "Vérifier un procès-verbal" }).click();
+    await photo(p, "12-gains");
+    await p.goto(`${SANS}/verifier`);
     await p.locator("input[type=file]").setInputFiles(preuve);
     await p.getByRole("heading", { name: "Intact" }).waitFor();
     await p.waitForTimeout(500);
@@ -110,6 +114,7 @@ const tests = {
     assert.ok(papier.includes("Procès-verbal") && papier.includes("zoe@z.example"), "la première page imprimée montre ce qui a été signé");
     await p.locator("input[type=file]").setInputFiles({ name: "faux.json", mimeType: "application/json", buffer: Buffer.from(readFileSync(preuve, "utf8").replace("900,00", "100,00")) });
     await p.getByRole("heading", { name: "Modifié", exact: true }).waitFor();
+    await photo(p, "11-modifie-mobile");
     await p.locator("input[type=file]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
     await p.getByText(/n'est pas un procès-verbal/).waitFor();
   },
@@ -148,24 +153,29 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
   },
   async "le dossier de projet"() {
     const p = await ouvrir();
-    await p.getByRole("link", { name: "Dossier de projet", exact: true }).click();
+    await p.getByRole("link", { name: "Projet", exact: true }).click();
     await p.getByRole("heading", { level: 1, name: /De la démonstration/ }).waitFor();
-    await photo(p, "9-dossier", { fullPage: true });
+    await photo(p, "13-projet", { fullPage: true });
     await p.setViewportSize({ width: 390, height: 844 });
-    for (const u of ["/dossier", "/verifier", "/"]) {
+    for (const u of ["/dossier", "/verifier", "/gains", "/atelier", "/"]) {
       await p.goto(SANS + u);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de débordement sur ${u}`);
     }
   },
   async "comptabilité, puis relance sans doublon"() {
-    const p = await ouvrir({ reducedMotion: "no-preference" });
+    const p = await ouvrir({ reducedMotion: "no-preference" }, "/");
     await p.waitForTimeout(600);
     await photo(p, "1-accueil");
-    await photo(p, "1-page", { fullPage: true });
+    await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: 0.71 * (l.offsetHeight - innerHeight), behavior: "instant" }); });
+    await p.waitForTimeout(300);
     await dessiner(p);
     await p.getByRole("button", { name: "C'est mon paraphe" }).click();
-    await p.waitForTimeout(4500);
+    await p.waitForTimeout(1500);
     await photo(p, "1-signe");
+    const dessin = await p.locator(".feuille .trace path").first().getAttribute("d");
+    await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: l.offsetHeight - innerHeight, behavior: "instant" }); });
+    await p.getByRole("link", { name: "Lui confier un vrai dossier" }).click();
+    await p.waitForURL("**/atelier");
     await lancer(p, "Comptabilité");
     await signer(p).waitFor();
     await photo(p, "2-signature");
@@ -174,9 +184,10 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByRole("button", { name: /Signer aussi/ }).click();
     await fini(p);
     assert.deepEqual(await etats(p), ["Faite", "Faite", "Incomplète", "Faite"]);
-    assert.equal(await p.locator(".bon.signe .trace path").first().getAttribute("d"), await p.locator(".feuille .trace path").first().getAttribute("d"), "c'est le paraphe du visiteur");
+    assert.equal(await p.locator(".bon.signe .trace path").first().getAttribute("d"), dessin, "c'est le paraphe du visiteur");
     assert.equal(await site(p).locator("#tableau-ecritures tbody tr").count(), 3);
-    await photo(p, "3-resultat", { fullPage: true });
+    await photo(p, "3-resultat");
+    await vers(p, "Journal");
     const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Télécharger le journal (CSV)" }).click()]);
     assert.equal(f.suggestedFilename(), "journal-paraphe.csv");
     await p.getByRole("button", { name: "Relancer le plan" }).click();
@@ -193,6 +204,7 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByRole("button", { name: /Signer aussi/ }).click();
     await fini(p);
     assert.deepEqual(await etats(p), ["Faite", "Faite", "Faite", "Incomplète"]);
+    await vers(p, "Journal");
     assert.ok((await p.locator(".journal").textContent()).includes("s'appelle maintenant"));
   },
   async "les autres destinations après une refonte"() {
@@ -236,7 +248,12 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     const p = await ouvrir({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
     await photo(p, "5-mobile");
-    await lancer(p, "Bâtiment");
+    await p.getByRole("button", { name: "Bâtiment" }).click();
+    await p.getByRole("button", { name: "Lancer le plan" }).waitFor();
+    await vers(p, "Site");
+    await p.getByLabel("Aller vite").check();
+    await vers(p, "Échange");
+    await p.getByRole("button", { name: "Lancer le plan" }).click();
     await signer(p).waitFor();
     await p.waitForTimeout(700);
     await photo(p, "6-mobile-signature");

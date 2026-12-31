@@ -15,7 +15,7 @@ export default function Signature({ demande: d, decision, trancher, paraphe }: {
     // On amène le lecteur au bon à signer, sans voler la main à quelqu'un qui écrit.
     const champ = document.activeElement;
     if (actif && !(champ instanceof HTMLInputElement && champ.value)) titre.current?.focus({ preventScroll: true });
-    if (actif && window.matchMedia("(max-width: 900px)").matches) titre.current?.scrollIntoView({ block: "center" });
+    if (actif) titre.current?.closest(".bon")?.scrollIntoView({ block: "start" });
   }, [actif, d]);
 
   if (!trancher) {

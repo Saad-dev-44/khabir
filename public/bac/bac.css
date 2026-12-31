@@ -1,11 +1,16 @@
+/* Six logiciels différents : chacun a sa couleur et sa mise en page, comme dans une vraie entreprise. */
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#22262f;background:#fff}
-header{background:#edf0f4;border-bottom:1px solid #d3d9e2;padding:10px 18px}
-header strong{font-size:15px}
-nav{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:12.5px}
-nav a{color:#46536b}nav a[aria-current]{color:#111;font-weight:600;text-decoration:none}
-main{padding:16px 18px 90px}
-h1{font-size:19px;margin:0 0 12px}h2{font-size:15px;margin:22px 0 6px}
+body{--c:#0b6b61;--fond:#eef4f3;margin:0;min-height:100vh;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#20252b;background:var(--fond)}
+body[data-pret=devis]{--c:#c2470a;--fond:#fbf3ec}body[data-pret=candidatures]{--c:#6a35b5;--fond:#f4f0fa}body[data-pret=compta]{--c:#176b34;--fond:#eff5f0}body[data-pret=messagerie]{--c:#0a5fb4;--fond:#edf3fa}body[data-pret=agenda]{--c:#a11d5c;--fond:#faeff4}body[data-pret=fichier]{--c:#37474f;--fond:#f0f3f4}
+header{background:var(--c);color:#fff;padding:13px 20px 0}
+header strong{font-size:17px;letter-spacing:-.01em}
+nav{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px;font-size:12.5px}
+nav a{color:#fff;text-decoration:none;padding:6px 0 8px;border-bottom:3px solid transparent}nav a:hover{border-color:rgb(255 255 255/.5)}nav a[aria-current]{font-weight:600;border-color:#fff}
+main{margin:18px;padding:20px 22px 26px;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgb(20 30 40/.16)}
+h1{font-size:21px;letter-spacing:-.015em;margin:0 0 16px}h2{font-size:15px;margin:26px 0 8px}
+body[data-pret=compta] form{grid-template-columns:repeat(4,minmax(130px,1fr));max-width:none;padding:16px;background:var(--fond);border-radius:5px}
+body[data-pret=agenda] form{border-left:5px solid var(--c);padding-left:18px}
+tbody tr:nth-child(even) td{background:#f8fafb}
 .defile{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #e2e6ec;vertical-align:top}
@@ -17,12 +22,12 @@ label{font-size:12.5px;color:#46536b}
 input,textarea{font:inherit;width:100%;padding:8px 9px;border:1px solid #aeb8c6;border-radius:3px;background:#fff;color:inherit;resize:vertical}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 button{font:inherit;padding:8px 14px;border:1px solid #aeb8c6;border-radius:3px;background:#fff;color:#22262f;cursor:pointer}
-.principal{background:#2f4a68;border-color:#2f4a68;color:#fff}
+.principal{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
 .info{min-height:1.4em;margin:10px 0 0;color:#1f6b3f}.vide{color:#5c667a;margin:0 0 8px}
-.relooke header{background:#4b2e4f;border:0}.relooke header strong,.relooke nav a,.relooke nav a[aria-current]{color:#fff}
-.relooke .principal{background:#7a4a80;border-color:#7a4a80;border-radius:20px}.relooke input,.relooke textarea{border-radius:10px}
-.paraphe-lue{background:#fff3b8}
-.paraphe-vise{outline:3px solid #ffd83d;outline-offset:2px}
+.relooke header{background:#1d2430}.relooke main{border-radius:18px;margin:14px 34px}.relooke .principal{background:#1d2430;border-color:#1d2430;border-radius:20px}.relooke input,.relooke textarea{border-radius:10px;border-width:2px}
+@media (max-width:560px){main,.relooke main{margin:10px;padding:16px}body[data-pret=compta] form{grid-template-columns:1fr 1fr}}
+.paraphe-lue td,tbody .paraphe-lue:nth-child(even) td{background:#dfe3ff}
+.paraphe-vise{outline:3px solid #1c2ed6;outline-offset:2px}
 #paraphe-main{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9;pointer-events:none;transition:transform .3s cubic-bezier(.3,.7,.3,1);
-background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231d2a6d' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l7 20 3.6-8.4L22 10z' fill='%231c2ed6' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
 @media (prefers-reduced-motion:reduce){#paraphe-main{transition:none}}

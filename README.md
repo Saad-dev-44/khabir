@@ -4,6 +4,14 @@ Il fait le travail, vous signez. Démonstration d'un assistant d'automatisation 
 
 Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 
+| Page | Ce qu'on y fait |
+|---|---|
+| `/` | Ouvrir le parapheur et tourner ses pages : lire, remplir, signer, prouver |
+| `/atelier` | Faire travailler Paraphe sur un dossier ou sur son propre tableau |
+| `/gains` | Calculer le temps et l'argent gagnés avec ses chiffres |
+| `/verifier` | Dire si un procès-verbal a été modifié |
+| `/dossier` | Lire le projet : pilote de quatre semaines, examen de l'assistant, risques |
+
 
 ## Apporter son propre tableau
 
@@ -38,13 +46,13 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 ## Démonstration en 2 minutes
 
-1. Signer sur la feuille : les papiers se rangent, et ce paraphe servira pour chaque accord.
-2. Choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
+1. Tourner les pages du parapheur et signer sur la troisième : ce paraphe servira pour chaque accord.
+2. Ouvrir l'**Atelier**, choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
 3. Au premier accord, changer l'objet du message dans la page, puis signer : Paraphe voit le changement et redemande.
 4. Signer aussi les suivantes. « Hôtel du Phare » est mis de côté : il n'a pas d'e-mail.
 5. Demander dans le chat : « Pourquoi Hôtel du Phare n'est pas parti ? »
 6. Relancer : rien ne part en double.
-7. Dans **Options**, cocher **Simuler une refonte des sites** et relancer sur un autre exemple : les libellés ont changé, Paraphe les reconnaît.
+7. En bas à gauche, cocher **Simuler une refonte des sites** et relancer sur un autre exemple : les libellés ont changé, Paraphe les reconnaît.
 
 ## Comment c'est fait
 
@@ -60,7 +68,9 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 | `lib/excel.ts` | Lecture du .xlsx, sans bibliothèque |
 | `lib/proces-verbal.ts`, `app/api/sceau` | Preuve et sceau |
 | `lib/n8n.ts` | Export du plan vers n8n |
-| `lib/scene-papiers.ts` | Le bureau et les feuilles de l'accueil (WebGL 2, sans bibliothèque) |
+| `components/Livre.tsx`, `app/styles/livre.css` | Le parapheur de l'accueil, en CSS 3D, sans bibliothèque |
+| `components/Atelier.tsx` | L'atelier : dossiers, site piloté, échange, signature |
+| `lib/memoire.ts` | Le paraphe et le temps mesuré, gardés dans l'onglet |
 | `components/Paraphe.tsx` | La signature dessinée, gardée dans la page et jamais envoyée |
 | `public/bac/` | Les six sites d'entraînement |
 

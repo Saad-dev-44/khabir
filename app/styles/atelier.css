@@ -1,0 +1,72 @@
+.app{height:calc(100dvh - var(--haut));min-height:560px;display:grid;grid-template-columns:250px minmax(0,1fr) minmax(340px,410px);overflow:hidden;background:var(--papier)}
+.rayon{display:flex;flex-direction:column;justify-content:space-between;gap:20px;background:var(--grain),var(--cuir);color:#fff;padding:22px 0 18px;min-height:0;overflow-y:auto}
+.rayon :focus-visible{outline-color:#fff;outline-offset:-4px}
+.rayon nav{display:grid;gap:5px;padding-left:14px}
+.rayon nav button{text-align:left;border:0;border-radius:9px 0 0 9px;padding:14px 16px;background:var(--cuir2);display:grid;gap:4px;font-weight:400;font-size:.89rem;line-height:1.32;color:#f4cfca}
+.rayon nav button:hover:not(:disabled){background:#7c2a3f}
+.rayon nav strong{font-size:1.18rem;letter-spacing:-.03em;font-weight:650;color:#fff}
+.rayon nav [aria-current],.rayon nav [aria-current]:hover:not(:disabled){background:var(--papier);color:var(--gris);opacity:1}.rayon nav [aria-current] strong{color:var(--nuit)}
+.reglages{padding:0 16px;display:grid;gap:6px;justify-items:start;font-size:.93rem}
+.reglages label{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer;line-height:1.25}.reglages input{width:18px;height:18px;margin:0;flex:none;accent-color:#fff}
+.mon-paraphe{width:100%;margin-top:8px;border:1px solid rgb(255 255 255/.4);padding:8px 12px;font-weight:500;display:grid;justify-items:center;gap:2px}.mon-paraphe:hover:not(:disabled){background:var(--cuir2)}.mon-paraphe .trace{width:120px;stroke:#fff}
+.carnet{border:0;padding:0;background:transparent;width:min(440px,92vw);box-shadow:0 30px 80px rgb(38 7 16/.5)}.carnet::backdrop{background:rgb(52 6 15/.72)}.carnet>button{position:absolute;right:14px;bottom:18px;background:#fff}
+.carnet .feuille{padding-bottom:22px}.carnet .feuille-actions{padding-right:96px}
+
+.plan{display:flex;flex-direction:column;min-width:0;min-height:0}
+.vues{display:flex;align-items:center;gap:0 4px;flex-wrap:wrap;padding:10px 18px 12px}
+.vues button{border:0;padding:9px 13px;font-weight:600;color:var(--gris)}.vues button[aria-pressed=true]{color:var(--nuit);background:var(--rose)}.vue-echange{display:none}
+.vues p{margin-left:auto;display:flex;gap:12px;font-size:.95rem;padding:6px 0;text-align:right}.vues p span{color:var(--gris)}.attend{color:var(--encre)}
+.cran{flex-basis:100%;display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.cran i{height:5px;border-radius:3px;background:var(--rose);transition:background-color .2s}.cran .ok{background:var(--nuit)}.cran .la{background:var(--encre)}
+.toile{position:relative;flex:1;min-height:0;background:#ecdfe0}
+.navigateur{position:absolute;inset:14px 14px 0 18px;display:flex;flex-direction:column;background:#fff;border-radius:9px 9px 0 0;overflow:hidden;box-shadow:0 0 0 1px rgb(74 13 29/.16),0 14px 40px rgb(74 13 29/.16)}
+.adresse{padding:9px 16px;font-size:.88rem;color:var(--gris);background:#faf4f4;border-bottom:1px solid var(--filet)}
+.navigateur iframe{flex:1;width:100%;min-height:0;border:0}
+.volet{position:absolute;inset:0;overflow-y:auto;background:var(--papier);padding:clamp(20px,3vw,44px)}
+.volet.bureau{background:var(--grain),var(--buvard2)}.volet .pv{max-width:900px;margin:0 auto}
+.volet h2{font-size:clamp(2rem,3.4vw,3rem)}
+.ligne-titre{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.journal{list-style:none;margin-top:20px}.journal li{display:flex;gap:16px;padding:9px 0;border-top:1px solid var(--filet)}.journal time{color:var(--gris);flex:none;font-variant-numeric:tabular-nums}.journal .erreur span{color:var(--alerte)}
+.emporter>p{margin-top:12px}.emporter ul{list-style:none;margin:28px 0}.emporter li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 30px;padding:22px 0;border-top:1px solid var(--filet)}.emporter li>div{flex:1 1 300px}.emporter li h3{font-size:1.5rem;margin-bottom:5px}.emporter li p{color:var(--gris);max-width:54ch}.emporter li button{min-width:230px}
+
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--grain),var(--buvard)}
+.fil{flex:1;min-height:0;overflow-y:auto;padding:20px 20px 24px;display:flex;flex-direction:column;gap:14px}
+.bulle{white-space:pre-line;overflow-wrap:anywhere;max-width:95%}
+.bulle.vous{align-self:flex-end;background:var(--cuir);color:#fff;padding:9px 14px;border-radius:9px 9px 0 9px}
+.commande{padding:14px 20px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:var(--papier)}
+.etapes summary{padding:3px 0;font-weight:500}.etapes ol{padding:8px 0 4px 1.4em;max-height:32vh;overflow-y:auto;font-size:.93rem;line-height:1.4}.etapes li+li{margin-top:7px}
+.grand{padding:15px;font-size:1.08rem}.stop{color:var(--alerte)}
+.commande form{display:flex;gap:8px}.commande form button{padding-inline:13px}
+.commande input{flex:1;min-width:0;padding:10px 12px;border:1px solid #9c8287;border-radius:3px;background:#fff}.commande ::placeholder{color:var(--gris)}
+.app[data-vue=fichier] .commande :is(.etapes,.grand){display:none}
+.mode{font-size:.82rem;line-height:1.35;color:var(--gris)}
+.bon{background:#fff;padding:20px;scroll-margin:14px;box-shadow:0 1px 1px rgb(74 13 29/.3),0 12px 26px rgb(74 13 29/.2);animation:poser .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes poser{from{transform:translateY(26px) rotate(1.6deg);opacity:0}}
+.bon h3{font-size:1.62rem;line-height:1.05;letter-spacing:-.04em}
+.bon-rang{color:var(--gris);font-size:.92rem;margin-top:5px}.bon-motif{margin-top:10px;color:var(--alerte);font-weight:600}
+.bon dl{margin:14px 0 10px}.bon dl div{padding:7px 0;border-top:1px solid var(--filet)}.bon dt{font-size:.84rem;color:var(--gris);line-height:1.3}.bon dd{overflow-wrap:anywhere;line-height:1.4}.bon .long{white-space:pre-line;font-size:.95rem}
+.bon-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.bon-actions .encre{flex:1 0 100%;padding:15px;font-size:1.08rem}.bon-actions button:not(.encre){flex:1;padding-inline:8px}
+.bon.signe{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 16px;animation:none;box-shadow:0 1px 2px rgb(74 13 29/.3)}.bon.signe .trace{width:118px;flex:none;stroke-width:4.6}.bon.signe p{line-height:1.35;font-size:.94rem}.bon.refus{color:var(--gris);background:transparent;box-shadow:none;border:1.5px dashed var(--cuir2)}
+
+.apport{max-width:900px;margin:0 auto}
+.apport h3{font-size:clamp(2rem,3.4vw,3rem);font-stretch:108%;line-height:1;letter-spacing:-.045em}.apport h3+p{color:var(--gris);margin:12px 0 22px;max-width:62ch}
+.apport textarea,.apport input[type=text],.apport select{width:100%;background:#fff;border:1px solid #9c8287;border-radius:3px;padding:11px 12px;font-weight:400}
+.apport textarea{display:block;resize:vertical;line-height:1.45}
+.apport-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px}
+.apport-fichier{position:relative;display:inline-block;border:1.5px solid currentColor;border-radius:3px;padding:10px 16px;font-weight:600;line-height:1.25;cursor:pointer}.apport-fichier:focus-within{outline:3px solid var(--encre);outline-offset:3px}
+.apport-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:18px}.apport-champs label{display:grid;gap:5px;align-content:start;font-weight:600}.apport-champs .large{grid-column:1/-1}
+.apport-choix{display:flex;flex-wrap:wrap;gap:6px 22px;border:0;margin:0;padding:0}.apport-choix label{display:flex;align-items:center;gap:9px;min-height:44px}.apport-choix input{width:18px;height:18px;margin:0;accent-color:var(--encre)}
+.apport-aide{color:var(--gris);font-size:.93rem;margin-top:12px;overflow-wrap:anywhere}.apport .erreur-texte{margin-top:12px}
+.survol{outline:3px dashed var(--encre);outline-offset:8px}
+
+@media (max-width:1160px){.app{grid-template-columns:200px minmax(0,1fr) 330px}.rayon nav span{display:none}.vues p{flex-basis:100%;margin:0;justify-content:space-between;text-align:left}}
+@media (max-width:900px){
+.app{display:flex;flex-direction:column;min-height:0;position:relative}
+.rayon{padding:0;overflow:visible;flex:none;display:block}.rayon nav{display:flex;overflow-x:auto;padding:8px 12px 0;gap:4px;scrollbar-width:none}.rayon nav button{flex:none;border-radius:9px 9px 0 0;padding:11px 13px}.rayon nav strong{font-size:.98rem;white-space:nowrap}
+.reglages{display:none}[data-vue=site] .reglages{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;position:absolute;left:0;right:0;bottom:0;z-index:3;padding:8px 14px;background:var(--cuir)}.reglages .mon-paraphe{display:none}
+.plan{flex:none;display:contents}.vues{order:1;padding:8px 10px;flex-wrap:wrap;background:#fff}.vues button{flex:1;padding:9px 4px;font-size:.88rem;font-stretch:88%;white-space:nowrap}.vue-echange{display:block}[data-vue=echange] .vue-site{background:none!important;color:var(--gris)!important}.vue-journal{display:none}
+.vues p{order:3;font-size:.9rem;padding:8px 4px 0}
+.toile{order:2}.chat{order:2;flex:1}[data-vue=echange] .toile{position:absolute;inset:0;visibility:hidden;z-index:-1}.app:not([data-vue=echange]) .chat{display:none}
+.navigateur{inset:8px 8px 0}[data-vue=site] .navigateur{bottom:96px}
+.commande:has(.stop) :is(form,.mode){display:none}
+.fil{padding:16px 14px}.commande{padding:12px 14px}.commande input,.apport input[type=text],.apport select,.apport textarea{font-size:16px}.apport-champs{grid-template-columns:minmax(0,1fr)}.emporter li button{width:100%}}

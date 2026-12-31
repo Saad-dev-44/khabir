@@ -48,7 +48,7 @@ export function Feuille({ signe, surSigner }: { signe: readonly string[] | null;
 
   return (
     <div className={`feuille ${signe ? "signee" : ""}`}>
-      <p className="feuille-texte">{signe ? "C'est votre paraphe. Il accompagnera chacun de vos accords." : "Essayez : signez ici, au doigt ou à la souris."}</p>
+      <p className="feuille-texte">{signe ? "C'est votre paraphe. Il accompagnera chacun de vos accords." : "Signez ici, au doigt ou à la souris."}</p>
       <div className="feuille-zone">
         {signe
           ? <Trace chemins={signe} />

@@ -41,15 +41,20 @@ export default function Verifier() {
   };
   return (
     <>
-      <div className={`depot ${survol ? "survol" : ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
-        onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
-        <label className="apport-fichier">Choisir un procès-verbal<input className="lecteur" type="file" accept=".json,application/json"
-          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} /></label>
-        <span>ou déposez-le ici</span>
-      </div>
-      <div role="status">
-        {erreur && <p className="erreur-texte">{erreur}</p>}
-        {vu && <div className={`verdict-pv ${vu.verdict}`}><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></div>}
+      <div className="controle">
+        <div className={`oculus ${survol ? "survol" : ""} ${vu?.verdict ?? ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
+          onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
+          <div role="status">
+            {vu ? <><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></>
+              : erreur ? <p className="erreur-texte">{erreur}</p> : <p>Déposez le fichier .json dans ce cercle.</p>}
+          </div>
+          <label className="apport-fichier">{vu || erreur ? "En vérifier un autre" : "Choisir un fichier"}<input className="lecteur" type="file" accept=".json,application/json"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} /></label>
+        </div>
+        <div className="controle-texte">
+          <h1>Un caractère a changé&nbsp;? Ça se voit.</h1>
+          <p>Vérifiez un procès-verbal reçu d&apos;un collègue ou d&apos;un client. Son contenu reste dans votre navigateur : seule son empreinte est comparée au sceau du serveur.</p>
+        </div>
       </div>
       {vu && <FeuilleProcesVerbal pv={vu.pv} />}
     </>
