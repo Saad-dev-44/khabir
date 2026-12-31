@@ -102,8 +102,8 @@ export function controler(f: Facture, connu: { fournisseurs: readonly Fournisseu
   if (manque.length) noter("Informations", "demande", `Il manque ${manque.map((k) => noms[k]).join(" et ")}.`); else noter("Informations", "ok", "Numéro, fournisseur, montant et échéance sont là.");
 
   const f0 = connu.fournisseurs.find((x) => simple(x.nom) === simple(f.tiers));
-  if (!f0) noter("Fournisseur", "demande", f.tiers ? `Première facture de ${f.tiers}.` : "Fournisseur inconnu.");
-  else if (f.email && domaine(f.email) !== domaine(f0.email)) noter("Fournisseur", "danger", `L'adresse ${f.email} n'est pas celle de ${f0.nom}.`);
+  if (!f0) noter("Fournisseur", "demande", f.tiers ? `${f.tiers} : première facture.` : "Fournisseur inconnu.");
+  else if (f.email && domaine(f.email) !== domaine(f0.email)) noter("Fournisseur", "danger", `L'adresse ${f.email} n'est pas celle que vous connaissez.`);
   else noter("Fournisseur", "ok", `${f0.nom} est connu.`);
 
   if (f.iban && !ibanValide(f.iban)) noter("IBAN", "danger", "La clé de l'IBAN est fausse.");

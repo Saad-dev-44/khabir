@@ -324,7 +324,7 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByText("La journée est finie").waitFor();
     assert.match(await p.locator(".cadran p").textContent(), /10 réglés sans vous, 6 qui attendent/);
     const bon = (nom) => p.locator(".attente .bon", { hasText: nom });
-    assert.match(await bon("Outillage Misaine").textContent(), /n'est pas celle de Outillage Misaine/);
+    assert.match(await bon("Outillage Misaine").textContent(), /n'est pas celle que vous connaissez/);
     await bon("Outillage Misaine").getByRole("button", { name: "Refuser" }).click();
     await bon("Énergie Suroît").getByRole("textbox").fill("bientôt");
     await bon("Énergie Suroît").getByRole("button", { name: "Signer" }).click();
