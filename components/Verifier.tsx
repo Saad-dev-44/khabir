@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import { z } from "zod";
+import { type ProcesVerbal, type Verification, verifier } from "@/lib/proces-verbal";
+import FeuilleProcesVerbal from "./ProcesVerbal";
+
+const court = z.string().max(3000);
+const date = z.iso.datetime();
+/** « strict » : un champ ajouté au fichier serait invisible à l'écran, on le refuse. */
+const schema = z.strictObject({
+  constat: z.strictObject({
+    version: z.literal(1), titre: court, conditions: z.array(court).max(20), debut: date, fin: date,
+    paraphe: z.array(z.string().max(20_000).regex(/^[MLQCZmlqcz0-9 .,-]*$/)).max(60),
+    lignes: z.array(z.strictObject({
+      nom: court, detail: court, etat: z.enum(["faite", "deja", "passee", "incomplete", "a_verifier", "echec"]),
+      accord: z.strictObject({ heure: date, lot: z.boolean() }).nullable(), contenu: z.array(z.strictObject({ libelle: court, valeur: court })).max(20),
+    })).max(500),
+  }),
+  sceau: z.strictObject({ empreinte: z.string().regex(/^[0-9a-f]{64}$/), heure: date, cachet: z.string().regex(/^[0-9a-f]{64}$/) }).nullable(),
+});
+const VERDICTS: Record<Verification, [string, string]> = {
+  intact: ["Intact", "Rien n'a changé depuis le sceau."],
+  modifie: ["Modifié", "Le contenu ou le sceau ne correspond plus à l'original. Ne vous fiez pas à ce document."],
+  sans_sceau: ["Sans sceau", "Ce procès-verbal n'a jamais été scellé. On ne peut rien en dire."],
+  impossible: ["Vérification impossible", "Le serveur ne répond pas, ou le sceau n'y est pas activé. Réessayez plus tard."],
+};
+
+export default function Verifier() {
+  const [vu, setVu] = useState<{ pv: ProcesVerbal; verdict: Verification } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [survol, setSurvol] = useState(false);
+  const ouvrir = async (f: File | undefined) => {
+    setVu(null); setErreur(null);
+    if (!f) return;
+    try {
+      if (f.size > 3_000_000) throw new Error();
+      const pv = schema.parse(JSON.parse(await f.text()));
+      setVu({ pv, verdict: await verifier(pv) });
+    } catch { setErreur("Ce fichier n'est pas un procès-verbal Paraphe. Choisissez le fichier .json téléchargé après un passage."); }
+  };
+  return (
+    <>
+      <div className={`depot ${survol ? "survol" : ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
+        onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
+        <label className="apport-fichier">Choisir un procès-verbal<input className="lecteur" type="file" accept=".json,application/json"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} /></label>
+        <span>ou déposez-le ici</span>
+      </div>
+      <div role="status">
+        {erreur && <p className="erreur-texte">{erreur}</p>}
+        {vu && <div className={`verdict-pv ${vu.verdict}`}><h2>{VERDICTS[vu.verdict][0]}</h2><p>{VERDICTS[vu.verdict][1]}</p></div>}
+      </div>
+      {vu && <FeuilleProcesVerbal pv={vu.pv} />}
+    </>
+  );
+}

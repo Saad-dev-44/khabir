@@ -1,5 +1,5 @@
 import { type Colonne, type IdDestination, type Source, destination } from "./catalogue";
-import type { Ligne, Recette } from "./recette";
+import { type Ligne, type Recette, defaut, remplir } from "./recette";
 import { lireNombre, normaliser } from "./texte";
 
 /** Lit un tableau copié depuis Excel ou un fichier CSV. Tout se passe dans le navigateur. */
@@ -36,9 +36,7 @@ export function decouper(texte: string): string[][] {
 /** Les CSV d'Excel en France sont souvent en Windows-1252 : on essaie UTF-8 d'abord. */
 export function decoder(octets: ArrayBuffer): string {
   const debut = new Uint8Array(octets.slice(0, 4));
-  if (debut[0] === 0x50 && debut[1] === 0x4b) {
-    throw new Error("C'est un fichier Excel. Ouvrez-le, sélectionnez le tableau avec ses titres, copiez-le, puis collez-le ici.");
-  }
+  if (debut[0] === 0xd0 && debut[1] === 0xcf) throw new Error("C'est un ancien fichier Excel (.xls), ou un fichier protégé. Enregistrez-le en .xlsx, puis réessayez.");
   if (debut[0] === 0xff && debut[1] === 0xfe) return new TextDecoder("utf-16le").decode(octets);
   try { return new TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { return new TextDecoder("windows-1252").decode(octets); }
 }
@@ -117,6 +115,31 @@ export function recetteFichier(t: Tableau, id: IdDestination, champs: Record<str
   const dst = destination(id);
   return { titre: `Votre tableau vers ${dst.nom}`, source: "fichier", perso: t.source, destination: id, filtres: [],
     champs: dst.champs.map((c) => ({ champ: c.id, valeur: (champs[c.id] ?? "").trim() })) };
+}
+
+/** Ce qui cloche dans le tableau, dit avant de lancer plutôt qu'à la vingtième ligne. */
+export function controler(t: Tableau, r: Recette): string[] {
+  const dst = destination(r.destination);
+  const nom = (l: Ligne, i: number) => l[t.source.nomLigne] || `ligne ${i + 1}`;
+  const liste = (x: string[]) => `${x.slice(0, 3).join(", ")}${x.length > 3 ? ` et ${x.length - 3} de plus` : ""}`;
+  const manque: string[] = [];
+  const faux: string[] = [];
+  const doubles: string[] = [];
+  const vues = new Set<string>();
+  t.lignes.forEach((l, i) => {
+    const v = r.champs.map((c) => ({ champ: dst.champs.find((x) => x.id === c.champ)!, ...remplir(c.valeur, l) }));
+    if (v.some((x) => x.manquants.length)) { manque.push(nom(l, i)); return; }
+    if (v.some((x) => defaut(x.champ, x.texte.trim()))) { faux.push(nom(l, i)); return; }
+    const cle = JSON.stringify(v.filter((x) => dst.cle.includes(x.champ.id)).map((x) => x.texte.toLowerCase()));
+    if (vues.has(cle)) doubles.push(nom(l, i));
+    vues.add(cle);
+  });
+  const un = (n: number, s: string, p: string) => `${n} ${n > 1 ? p : s}`;
+  return [
+    ...(manque.length ? [`${un(manque.length, "ligne a", "lignes ont")} une information manquante : ${liste(manque)}.`] : []),
+    ...(faux.length ? [`${un(faux.length, "ligne a", "lignes ont")} une adresse, une date ou une heure non valable : ${liste(faux)}.`] : []),
+    ...(doubles.length ? [`${un(doubles.length, "ligne semble", "lignes semblent")} en double : ${liste(doubles)}. La seconde ne sera pas refaite.`] : []),
+  ];
 }
 
 /** Tableau inventé, pour essayer sans avoir de fichier sous la main. */

@@ -49,6 +49,12 @@ describe("moteur", () => {
     expect(r.bilan.etat).toBe("arrete");
     expect(r.etats).toEqual(["passee"]);
   });
+  it("s'arrête si le nom à exclure n'existe pas", async () => {
+    const p = new Faux([devis("Garage Mistral"), devis("Zoé")]);
+    const r = await executer({ ...recette, filtres: [{ colonne: "client", operateur: "different", valeur: "Garage Mistrall" }] }, { pilote: p, signer: async () => "tout_signer", emettre: () => {} });
+    expect([p.clics, r.etat]).toEqual([0, "echec"]);
+    expect(r.message).toContain("Vouliez-vous dire « Garage Mistral »");
+  });
   it("signe ligne par ligne puis tout", async () => {
     const p = new Faux([devis("a"), devis("b"), devis("c")]);
     const r = await lancer(p, ["signer", "tout_signer"]);

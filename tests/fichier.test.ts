@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { repondreLocalement } from "@/lib/assistant-local";
 import { type IdDestination, SOURCES } from "@/lib/catalogue";
 import { versCsv } from "@/lib/csv";
-import { EXEMPLE_TABLEAU, decoder, decouper, lireFichier, proposerChamps, recetteFichier } from "@/lib/fichier";
+import { EXEMPLE_TABLEAU, controler, decoder, decouper, lireFichier, proposerChamps, recetteFichier } from "@/lib/fichier";
 import { CODE_LIGNES, versN8n } from "@/lib/n8n";
 import { type Recette, defaut, estEmail, garder, lireDate, lireHeure, remplir, sourceDe, verifierRecette } from "@/lib/recette";
 import { preparerLivrable, versEml, versIcs } from "@/lib/sorties";
@@ -17,10 +17,10 @@ describe("tableau de l'utilisateur", () => {
     expect(decouper("nom,prix\nA,\"1,5\"")).toEqual([["nom", "prix"], ["A", "1,5"]]);
     expect(() => decouper('a;b\n"x;1')).toThrow(/guillemet/);
   });
-  it("lit les CSV d'Excel en Windows-1252 et refuse un .xlsx avec un conseil", () => {
+  it("lit les CSV d'Excel en Windows-1252 et refuse un .xls avec un conseil", () => {
     expect(decoder(new Uint8Array([0xe9, 0x74, 0xe9]).buffer)).toBe("été");
     expect(decoder(new TextEncoder().encode("été").buffer as ArrayBuffer)).toBe("été");
-    expect(() => decoder(new Uint8Array([0x50, 0x4b, 3, 4]).buffer)).toThrow(/copiez/);
+    expect(() => decoder(new Uint8Array([0xd0, 0xcf, 3, 4]).buffer)).toThrow(/xlsx/);
   });
   it("devine types, statuts et identifiants, sans prendre un téléphone pour un nombre", () => {
     expect(t.source.colonnes.map((c) => [c.id, c.type])).toEqual([["client", "texte"], ["e_mail", "texte"], ["prestation", "texte"], ["montant", "nombre"], ["etat", "texte"]]);
@@ -73,10 +73,10 @@ describe("fichiers livrés", () => {
 });
 
 /** Exécute le code du nœud n8n comme n8n le ferait. */
-function dansN8n(r: Recette, csv: string) {
+function dansN8n(r: Recette, csv: string, faites: string[] = []) {
   const code = versN8n(r).nodes.find((n) => n.name === "Trier et remplir")!.parameters as { jsCode: string };
-  const lance = new Function("$input", code.jsCode) as (i: unknown) => { json: { nom: string; champs: Record<string, string>; apercu: string; debut?: string } }[];
-  return lance({ first: () => ({ json: { data: csv } }) }).map((x) => x.json);
+  const lance = new Function("$input", "$getWorkflowStaticData", code.jsCode) as (i: unknown, m: unknown) => { json: { nom: string; champs: Record<string, string>; apercu: string; debut?: string; cle: string } }[];
+  return lance({ first: () => ({ json: { data: csv } }) }, () => ({ faites })).map((x) => x.json);
 }
 const parIci = (r: Recette, csv: string) => {
   const src = sourceDe(r);
@@ -106,6 +106,15 @@ describe("export n8n", () => {
     const r = repondreLocalement("Relance par mail les devis sans réponse depuis plus de 10 jours", vide).recette!;
     const csv = versCsv([SOURCES.devis.colonnes.map((c) => c.libelle), ["D-1", "Zoé", "z@z.example", "Toit", "1 200,00 €", "12", "Envoyé"], ["D-2", "Léo", "l@l.example", "Mur", "90,00 €", "3", "Envoyé"]]);
     expect(dansN8n(r, csv).map((x) => x.nom)).toEqual(["Zoé"]);
+  });
+  it("ne repropose pas une ligne déjà faite, ni un doublon du fichier", () => {
+    const csv = "Client;E-mail\nA;a@x.fr\nB;b@x.fr\nA;A@x.fr";
+    const x = lireFichier(csv);
+    const r = recetteFichier(x, "messagerie", proposerChamps(x, "messagerie"));
+    const un = dansN8n(r, csv);
+    expect(un.map((l) => l.nom)).toEqual(["A", "B"]);
+    expect(dansN8n(r, csv, [un[0]!.cle]).map((l) => l.nom)).toEqual(["B"]);
+    expect(controler(x, r)).toEqual([expect.stringContaining("en double : A")]);
   });
   it("échappe le contenu affiché et ne contient aucun identifiant", () => {
     const csv = "Client;E-mail\n<img src=x onerror=alert(1)>;a@b.fr";

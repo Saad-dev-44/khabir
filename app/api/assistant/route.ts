@@ -5,6 +5,7 @@ import { schemaReponse } from "@/lib/assistant";
 import { repondreLocalement } from "@/lib/assistant-local";
 import { DESTINATIONS, SOURCES } from "@/lib/catalogue";
 import { prendre } from "@/lib/quota";
+import { adresse, json, lireCorps } from "@/lib/requete";
 import { schemaRecette, verifierRecette } from "@/lib/recette";
 
 export const runtime = "nodejs";
@@ -47,28 +48,17 @@ ${JSON.stringify({
   destinations: Object.values(DESTINATIONS).map(({ id, nom, champs }) => ({ id, nom, champs: champs.map((c) => ({ id: c.id, libelle: c.libelle })) })),
 })}`;
 
-const json = (corps: unknown, status = 200) => Response.json(corps, { status, headers: { "Cache-Control": "no-store" } });
-
 export async function POST(req: Request) {
-  // Une autre origine ne peut pas se servir de cette route pour consommer la clé.
-  const origine = req.headers.get("origin");
-  const hote = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origine || !URL.canParse(origine) || new URL(origine).host !== hote) return json({ erreur: "Origine refusée." }, 403);
-
-  if (Number(req.headers.get("content-length") ?? 0) > TAILLE_MAX) return json({ erreur: "Message trop long." }, 413);
-  const brut = await req.text();
-  if (brut.length > TAILLE_MAX) return json({ erreur: "Message trop long." }, 413);
-  let corps: unknown;
-  try { corps = JSON.parse(brut); } catch { return json({ erreur: "Demande illisible." }, 400); }
-  const lu = schemaDemande.safeParse(corps);
+  const recu = await lireCorps(req, TAILLE_MAX);
+  if ("refus" in recu) return recu.refus;
+  const lu = schemaDemande.safeParse(recu.corps);
   if (!lu.success) return json({ erreur: "Demande invalide." }, 400);
   const d = lu.data;
 
   const local = (raison: string | null) => json({ ...repondreLocalement(d.message, d), mode: "local", raison });
   if (!process.env.ANTHROPIC_API_KEY) return local(null);
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "inconnue";
-  if (!prendre(ip, Number(process.env.PARAPHE_MAX_PAR_JOUR) || 200)) return local("quota");
+  if (!prendre(adresse(req), Number(process.env.PARAPHE_MAX_PAR_JOUR) || 200)) return local("quota");
 
   try {
     const client = new Anthropic({ maxRetries: 1, timeout: 18_000 });

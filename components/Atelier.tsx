@@ -1,18 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { EXEMPLES, type Reponse, schemaReponse } from "@/lib/assistant";
 import { repondreLocalement } from "@/lib/assistant-local";
 import { DESTINATIONS, SOURCES, destination } from "@/lib/catalogue";
 import { versCsv } from "@/lib/csv";
-import { type Tableau } from "@/lib/fichier";
-import { type Bilan, type Decision, type DemandeSignature, type EtatLigne, type Resultat, executer } from "@/lib/moteur";
+import { type Tableau, controler } from "@/lib/fichier";
+import { type Bilan, type Decision, type DemandeSignature, type Resultat, executer } from "@/lib/moteur";
 import { versN8n } from "@/lib/n8n";
 import { PilotePage } from "@/lib/pilote-page";
 import { type IdEtape, type Recette, etapes, insecable, sourceDe } from "@/lib/recette";
+import { EXEMPLE_CHEMINS } from "@/lib/trace";
+import { type ProcesVerbal, dresser, sceller } from "@/lib/proces-verbal";
 import { preparerLivrable, telecharger } from "@/lib/sorties";
 import Fichier from "./Fichier";
+import FeuilleProcesVerbal from "./ProcesVerbal";
 import Signature from "./Signature";
 
 type Message = { id: number; de: "vous" | "paraphe"; texte: string; /** Vient du tableau de l'utilisateur : jamais transmis à Claude. */ prive?: boolean }
@@ -22,9 +26,6 @@ type Mode = "local" | "claude";
 
 const ADRESSES: Record<string, string> = Object.fromEntries(
   [...Object.values(SOURCES), ...Object.values(DESTINATIONS), { app: "fichier", adresse: "votre-tableau" }].map((s) => [s.app, s.adresse]));
-const ETATS: Record<EtatLigne, string> = {
-  faite: "Faite", deja: "Déjà présente", passee: "Passée", incomplete: "Incomplète", a_verifier: "À vérifier", echec: "Échec",
-};
 const RAISONS: Record<string, string> = {
   quota: "Trop de demandes à Claude pour l'instant : l'assistant local a répondu.",
   panne: "Claude ne répond pas : l'assistant local a pris le relais.",
@@ -47,6 +48,7 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
   const [resultats, setResultats] = useState<Resultat[]>([]);
   const [journal, setJournal] = useState<Journal[]>([]);
   const [bilan, setBilan] = useState<Bilan | null>(null);
+  const [pv, setPv] = useState<ProcesVerbal | null>(null);
   const [app, setApp] = useState("fournisseurs");
   const [relooke, setRelooke] = useState(false);
   const [rapide, setRapide] = useState(false);
@@ -110,7 +112,7 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
     dire("paraphe", rep.reponse, prive);
     if (rep.recette) {
       setRecette(rep.recette);
-      setBilan(null); setResultats([]); setJournal([]); setEtape(null);
+      setBilan(null); setPv(null); setResultats([]); setJournal([]); setEtape(null);
       montrer(sourceDe(rep.recette).app);
     }
   };
@@ -119,11 +121,12 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
     if (!recette || !cadre.current || arret.current) return;
     const ac = new AbortController();
     arret.current = ac;
-    setEnCours(true); setBilan(null); setResultats([]); setJournal([]);
+    setEnCours(true); setBilan(null); setPv(null); setResultats([]); setJournal([]);
     const doux = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pilote = new PilotePage(cadre.current, {
       signal: ac.signal, surAdresse: setApp, rythme: () => (rapideRef.current ? 60 : doux ? 250 : 480),
     });
+    const debut = new Date();
     const fini = await executer(recette, {
       pilote, signal: ac.signal,
       signer: (d) => new Promise<Decision>((ok) => {
@@ -143,6 +146,13 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
     });
     arret.current = null;
     setEnCours(false); setEtape(null); setBilan(fini);
+    if (fini.resultats.length) {
+      const constat = dresser(recette, fini, paraphe ?? EXEMPLE_CHEMINS, debut, new Date());
+      setPv({ constat, sceau: null });
+      void sceller(constat).then((sceau) => setPv((p) => (p?.constat === constat ? { constat, sceau } : p)));
+    }
+    const vues = fini.resultats.filter((r) => r.accord || r.etat === "passee").length;
+    if (fini.lecture.decisions && vues) window.dispatchEvent(new CustomEvent("paraphe:mesure", { detail: { minutes: fini.lecture.ms / 60_000 / vues, lignes: vues } }));
     const suite = fini.resultats.some((r) => r.etat === "incomplete") ? " Demandez-moi pourquoi une ligne est incomplète." : "";
     dire("paraphe", `${fini.etat === "termine" ? "C'est fini. " : ""}${fini.message}${suite}`, recette.source === "fichier");
   };
@@ -179,8 +189,9 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
       }));
       sessionStorage.removeItem(`paraphe.bac.${destination(r.destination).app}`);
     } catch { return "Le navigateur refuse de garder ce tableau. Essayez avec moins de lignes, ou hors navigation privée."; }
-    setApporter(false); setRecette(r); setBilan(null); setResultats([]); setJournal([]); setEtape(null); setNote(null); setMode("local");
-    dire("paraphe", `J'ai votre tableau : ${t.lignes.length} lignes. Lisez-le à côté, ajoutez une condition si vous voulez (« seulement plus de 500 € »), puis lancez le plan. Aucun message ne part d'ici : à la fin, vous récupérez les fichiers à utiliser dans vos outils.`, true);
+    const soucis = controler(t, r);
+    setApporter(false); setRecette(r); setBilan(null); setPv(null); setResultats([]); setJournal([]); setEtape(null); setNote(null); setMode("local");
+    dire("paraphe", `J'ai votre tableau : ${t.lignes.length} lignes. ${soucis.length ? `Avant de commencer, j'ai remarqué : ${soucis.join(" ")} ` : ""}Lisez-le à côté, ajoutez une condition si vous voulez (« seulement plus de 500 € »), puis lancez le plan. Aucun message ne part d'ici : à la fin, vous récupérez les fichiers à utiliser dans vos outils.`, true);
     montrer("fichier");
     document.getElementById("poste")?.scrollIntoView({ block: "start" });
     return null;
@@ -198,7 +209,7 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
           </button>
         ))}
         <button type="button" className="dossier votre" aria-expanded={apporter} aria-controls="apport" onClick={() => setApporter(!apporter)} disabled={reflechit || enCours}>
-          <strong>Votre tableau</strong><span>Collez vos lignes depuis Excel. Elles ne quittent pas cette page.</span>
+          <strong>Votre tableau</strong><span>Déposez votre fichier Excel. Il ne quitte pas cette page.</span>
         </button>
       </div>
       <div id="apport">{apporter && <Fichier adopter={adopter} />}</div>
@@ -263,22 +274,16 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
         </div>
       </div>
 
+      {pv && <FeuilleProcesVerbal pv={pv} />}
       {bilan && (
         <div className="releve">
-          <div className="ligne-titre"><h3>Relevé</h3><button type="button" className="lien" onClick={exporter}>Télécharger le journal (CSV)</button></div>
+          <div className="ligne-titre"><h3>À emporter</h3><button type="button" className="lien" onClick={exporter}>Télécharger le journal (CSV)</button></div>
           <p>{insecable(bilan.message)}</p>
           <div className="emporter">
             {livrable && <div><button type="button" className="encre" onClick={() => telecharger(livrable)}>{livrable.bouton}</button><p>{livrable.aide}</p></div>}
+            {pv && <div><button type="button" onClick={() => telecharger({ nom: "proces-verbal-paraphe.json", type: "application/json", contenu: JSON.stringify(pv, null, 2) })}>Procès-verbal</button><p>La preuve de ce qui a été signé. <Link href="/verifier">Vérifier un procès-verbal</Link></p></div>}
             <div><button type="button" onClick={versAutomate}>Automatiser avec n8n</button><p>Ce même plan en workflow à importer, avec votre accord demandé à chaque ligne. Il reste à y relier votre compte Google.</p></div>
           </div>
-          {resultats.length > 0 && (
-            <table>
-              <thead><tr><th scope="col">Ligne</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead>
-              <tbody>{resultats.map((r, i) => (
-                <tr key={i}><td>{r.nom}</td><td><span className={`pastille ${r.etat}`}>{ETATS[r.etat]}</span></td><td>{insecable(r.detail)}</td></tr>
-              ))}</tbody>
-            </table>
-          )}
           <details><summary>Voir le journal complet</summary>
             <ul className="journal">{journal.map((j, i) => <li key={i} className={j.niveau}><time>{j.heure}</time><span>{insecable(j.texte)}</span></li>)}</ul>
           </details>

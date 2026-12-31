@@ -1,3 +1,6 @@
+import { EXAMEN } from "@/evaluation/phrases";
+import { compter, noter } from "@/evaluation/noter";
+import { repondreLocalement } from "@/lib/assistant-local";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,6 +23,7 @@ const RISQUES = [
   ["Un message part par erreur", "Rien ne part sans signature. L'accord porte sur le contenu relu dans la page.", "En place"],
   ["Un site change", "L'outil reconnaît un libellé proche. En cas de doute, il s'arrête et le dit.", "En place"],
   ["Des données personnelles sortent", "Le tableau apporté reste dans le navigateur. Les lignes ne sont jamais transmises à Claude.", "En place"],
+  ["On conteste ce qui a été validé", "Chaque passage donne un procès-verbal scellé. Un seul caractère modifié se voit.", "En place"],
   ["Deux personnes traitent la même ligne", "Il faut une base commune et des comptes. La démonstration n'en a pas.", "À faire"],
   ["Personne ne voit une panne", "Il faut une alerte et un historique gardé côté serveur.", "À faire"],
 ];
@@ -30,7 +34,11 @@ const RGPD = [
   "Pour le recrutement : l'outil propose un rendez-vous, il ne trie ni ne note les candidats.",
 ];
 
+// Recalculé à chaque mise en ligne : la page ne peut pas afficher une vieille note.
+const NOTES = EXAMEN.map((p) => noter(p, repondreLocalement(p.demande, { recette: null, bilan: null }).recette));
+
 export default function Dossier() {
+  const n = compter(NOTES);
   return (
     <main className="cadrage">
       <header><Link className="marque" href="/">Paraphe</Link></header>
@@ -43,6 +51,16 @@ export default function Dossier() {
 
         <h2>Le pilote</h2>
         <ol className="semaines">{SEMAINES.map(([s, t, d, f]) => <li key={s}><p>{s}</p><h3>{t}</h3><p>{d}</p><p><strong>Pour passer à la suite : </strong>{f}</p></li>)}</ol>
+
+        <h2>L&apos;examen de l&apos;assistant</h2>
+        <p>{n.total} demandes écrites comme les écrirait un salarié pressé : fautes, durées en toutes lettres, demandes impossibles. Voici la note de l&apos;assistant local, sans IA.</p>
+        <dl className="notes">
+          <div><dt>Bonnes réponses</dt><dd>{n.justes}</dd></div>
+          <div><dt>Refus de trop</dt><dd>{n.refus}</dd></div>
+          <div><dt>Mauvais plans</dt><dd>{n.faux}</dd></div>
+        </dl>
+        <p>Le mauvais plan est le seul résultat dangereux. Quand un mot lui échappe, l&apos;assistant refuse et cite ce mot. La première version avait 15 bonnes réponses et 14 mauvais plans. Les demandes ont été écrites par l&apos;auteur du projet : il faudra les refaire avec de vrais utilisateurs. Le même examen peut noter Claude, ce qui n&apos;a pas encore été fait.</p>
+        {n.justes < n.total && <details><summary>Voir les demandes ratées</summary><ul>{NOTES.filter((x) => x.verdict !== "juste").map((x) => <li key={x.demande}>{x.demande}</li>)}</ul></details>}
 
         <h2>Ce qui peut mal tourner</h2>
         <div className="defile"><table>

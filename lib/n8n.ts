@@ -62,6 +62,7 @@ const heure = (t) => {
 const email = (t) => t.length <= 254 && /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\]\\.]{2,}$/.test(t);
 const sur = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
+const faites = new Set($getWorkflowStaticData('global').faites ?? []);
 const pretes = [], ecartees = [];
 corps.forEach((cellules, i) => {
   const l = Object.fromEntries(PLAN.colonnes.map((c) => [c.id, cellules[rang[c.id]] ?? '']));
@@ -76,6 +77,9 @@ corps.forEach((cellules, i) => {
     if (c.format === 'date' && !date(x)) souci = souci ?? 'date non valable';
     if (c.format === 'heure' && !heure(x)) souci = souci ?? 'heure non valable';
   }
+  const cle = JSON.stringify(PLAN.cle.map((c) => (champs[c] ?? '').trim().toLowerCase()));
+  if (!souci && faites.has(cle)) souci = 'déjà faite';
+  if (!souci) faites.add(cle);
   if (souci) { ecartees.push(nom + ' (' + souci + ')'); return; }
   const plus = {};
   if (champs.date && champs.heure) {
@@ -84,7 +88,7 @@ corps.forEach((cellules, i) => {
     plus.fin = new Date(debut.getTime() + 3600000).toISOString().slice(0, 19);
   }
   const apercu = PLAN.champs.map((c) => '<b>' + sur(c.libelle) + '</b><br>' + sur(champs[c.id])).join('<br><br>');
-  pretes.push({ json: { nom, champs, ...plus, apercu } });
+  pretes.push({ json: { nom, champs, cle, ...plus, apercu } });
 });
 const resume = ecartees.length ? 'Lignes mises de côté : ' + ecartees.join(', ') + '.' : 'Aucune ligne mise de côté.';
 if (!pretes.length) throw new Error("Aucune ligne à traiter. " + resume);
@@ -121,6 +125,7 @@ export function versN8n(r: Recette) {
   const utiles = src.colonnes.filter((c) => c.id === src.nomLigne || r.filtres.some((f) => f.colonne === c.id)
     || r.champs.some((x) => new RegExp(`\\{\\{\\s*${c.id}\\s*\\}\\}`).test(x.valeur)));
   const plan = {
+    cle: dst.cle,
     nomLigne: src.nomLigne, filtres: r.filtres, colonnes: utiles.map(({ id, libelle }) => ({ id, libelle })),
     champs: dst.champs.map((c) => ({ id: c.id, libelle: c.libelle, format: c.format, valeur: r.champs.find((x) => x.champ === c.id)?.valeur ?? "" })),
   };
@@ -134,7 +139,7 @@ export function versN8n(r: Recette) {
         "## À régler avant de s'en servir", `1. ${sortie.regler}`,
         `2. Le tableau est un fichier CSV avec ces titres : ${utiles.map((c) => c.libelle).join(", ")}.`,
         `3. Conditions : ${r.filtres.length ? r.filtres.map((f) => decrireFiltre(f, src.colonnes)).join(", ") : "aucune, toutes les lignes"}.`,
-        "4. Chaque ligne demande votre accord. Les doublons ne sont pas détectés ici : n'envoyez pas deux fois le même fichier.",
+        "4. Chaque ligne demande votre accord. Une ligne déjà faite n'est pas proposée une seconde fois (workflow activé seulement, pas en essai manuel).",
         "5. Protégez le formulaire par un mot de passe avant de l'activer.",
       ].join("\n") }),
       noeud(2, "Recevoir le tableau", "n8n-nodes-base.formTrigger", 2.3, 0, 0, {
@@ -153,6 +158,10 @@ export function versN8n(r: Recette) {
         conditions: { options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 }, combinator: "and",
           conditions: [{ id: "accord", leftValue: "={{ $json.Decision }}", rightValue: "Signer", operator: { type: "string", operation: "equals" } }] }, options: {} }),
       noeud(8, sortie.name, sortie.type, sortie.typeVersion, 1340, 0, sortie.parameters),
+      // Après la création seulement : si elle échoue, la ligne sera reproposée au prochain passage.
+      noeud(10, "Noter comme fait", "n8n-nodes-base.code", 2, 1560, 0, { jsCode: [
+        "const memoire = $getWorkflowStaticData('global');", "const cle = $('Une ligne à la fois').first().json.cle;",
+        "memoire.faites = [...(memoire.faites ?? []).filter((c) => c !== cle), cle].slice(-5000);", "return [{ json: { cle } }];"].join("\n") }),
       noeud(9, "Terminé", "n8n-nodes-base.form", 2.3, 900, -120, {
         operation: "completion", respondWith: "text", completionTitle: "C'est fini",
         completionMessage: "={{ $('Trier et remplir').first().json.resume }}", options: {} }, { webhookId: "a7c1d0e2-0000-4000-8000-000000000009" }),
@@ -163,7 +172,7 @@ export function versN8n(r: Recette) {
       "Une ligne à la fois": { main: [vers("Terminé"), vers("Demander l'accord")] },
       "Demander l'accord": { main: [vers("Signé ?")] },
       "Signé ?": { main: [vers(sortie.name), vers("Une ligne à la fois")] },
-      [sortie.name]: { main: [vers("Une ligne à la fois")] },
+      [sortie.name]: { main: [vers("Noter comme fait")] }, "Noter comme fait": { main: [vers("Une ligne à la fois")] },
     },
   };
 }

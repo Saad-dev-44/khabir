@@ -7,12 +7,21 @@ Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 
 ## Apporter son propre tableau
 
-**Votre tableau** accepte des lignes collées depuis Excel ou un CSV. Elles restent dans l'onglet : aucune requête ne les transporte, et Claude n'est pas appelé dans ce mode. Après signature, on repart avec de vrais fichiers :
+**Votre tableau** accepte un fichier Excel (.xlsx), un CSV ou des lignes collées. Elles restent dans l'onglet : aucune requête ne les transporte, et Claude n'est pas appelé dans ce mode. Après signature, on repart avec de vrais fichiers :
 
 - brouillons d'e-mails (`.eml`), rendez-vous (`.ics`) ou écritures (`.csv`), seulement pour les lignes signées ;
-- le même plan en workflow **n8n**, avec un accord demandé à chaque ligne.
+- un **procès-verbal** avec le paraphe et l'heure de chaque accord, imprimable, scellé par le serveur ;
+- le même plan en workflow **n8n**, avec un accord demandé à chaque ligne et sans refaire une ligne déjà faite.
 
-Le workflow a été importé et parcouru dans n8n 1.123.113 et 2.50.23 pour la messagerie, avec un nœud de contrôle à la place de Gmail. La création réelle dans Gmail, Google Agenda et Google Sheets reste à essayer avec un compte. Il ne détecte pas les doublons.
+Le workflow a été importé et parcouru deux fois de suite dans n8n 2.50.23 pour la messagerie, avec un nœud de contrôle à la place de Gmail. La création réelle dans Gmail, Google Agenda et Google Sheets reste à essayer avec un compte.
+
+### Sceau
+
+`/api/sceau` reçoit seulement une empreinte SHA-256, y ajoute l'heure et un cachet HMAC. Rien n'est stocké. `/verifier` dit si un procès-verbal a changé. Le sceau demande la variable `PARAPHE_SECRET` (`openssl rand -base64 32`) ; sans elle, tout marche mais le procès-verbal n'est pas scellé. Il ne prouve pas l'identité du signataire.
+
+### Examen de l'assistant
+
+`evaluation/phrases.ts` contient 22 demandes de réglage et 30 d'examen. Les tests échouent si un mauvais plan apparaît. Pour noter un serveur en marche, Claude compris : `npm run examen -- http://localhost:3000`.
 
 La page `/dossier` décrit le passage à un vrai projet : questions, pilote, risques, données personnelles.
 
@@ -48,6 +57,8 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 | `lib/assistant-local.ts` | Assistant sans IA |
 | `app/api/assistant/route.ts` | Assistant avec Claude, contrôles et repli sur l'assistant local |
 | `lib/fichier.ts`, `lib/sorties.ts` | Lecture du tableau apporté, fichiers livrés |
+| `lib/excel.ts` | Lecture du .xlsx, sans bibliothèque |
+| `lib/proces-verbal.ts`, `app/api/sceau` | Preuve et sceau |
 | `lib/n8n.ts` | Export du plan vers n8n |
 | `lib/scene-papiers.ts` | Le bureau et les feuilles de l'accueil (WebGL 2, sans bibliothèque) |
 | `components/Paraphe.tsx` | La signature dessinée, gardée dans la page et jamais envoyée |

@@ -1,7 +1,8 @@
 "use client";
 
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DESTINATIONS, type IdDestination, destination } from "@/lib/catalogue";
+import { estExcel, lireExcel } from "@/lib/excel";
 import { EXEMPLE_TABLEAU, LIGNES_MAX, type Tableau, decoder, lireFichier, proposerChamps, recetteFichier } from "@/lib/fichier";
 import { type Recette, verifierRecette } from "@/lib/recette";
 
@@ -16,6 +17,7 @@ export default function Fichier({ adopter }: { adopter: (t: Tableau, r: Recette)
   const [cible, setCible] = useState<IdDestination>("messagerie");
   const [champs, setChamps] = useState<Record<string, string>>({});
   const [erreur, setErreur] = useState<string | null>(null);
+  const [survol, setSurvol] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
   useEffect(() => { titre.current?.focus({ preventScroll: true }); }, [tableau]);
 
@@ -25,12 +27,14 @@ export default function Fichier({ adopter }: { adopter: (t: Tableau, r: Recette)
       setTableau(lu); setCible("messagerie"); setChamps(proposerChamps(lu, "messagerie")); setErreur(null);
     } catch (e) { setTableau(null); setErreur((e as Error).message); }
   };
-  const ouvrir = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
+  const ouvrir = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > OCTETS_MAX) { setErreur("Ce fichier dépasse 2 Mo. Gardez seulement les lignes utiles."); return; }
-    try { const t = decoder(await f.arrayBuffer()); setTexte(t); lire(t); } catch (x) { setErreur((x as Error).message); }
+    try {
+      const octets = await f.arrayBuffer();
+      const t = estExcel(octets) ? await lireExcel(octets) : decoder(octets);
+      setTexte(t); lire(t);
+    } catch (x) { setErreur((x as Error).message); }
   };
   const preparer = () => {
     const r = recetteFichier(tableau!, cible, champs);
@@ -41,15 +45,16 @@ export default function Fichier({ adopter }: { adopter: (t: Tableau, r: Recette)
 
   if (!tableau) {
     return (
-      <div className="apport">
-        <h3 ref={titre} tabIndex={-1}>Collez votre tableau</h3>
-        <p>Dans Excel ou Google Sheets, sélectionnez les lignes avec leurs titres, copiez, puis collez ici. Tout reste dans cet onglet et disparaît quand vous le fermez.</p>
+      <div className={`apport ${survol ? "survol" : ""}`} onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)}
+        onDrop={(e) => { e.preventDefault(); setSurvol(false); void ouvrir(e.dataTransfer.files[0]); }}>
+        <h3 ref={titre} tabIndex={-1}>Donnez-lui votre tableau</h3>
+        <p>Ouvrez ou déposez un fichier Excel ou CSV, ou collez vos lignes avec leurs titres. Tout reste dans cet onglet et disparaît quand vous le fermez.</p>
         <label className="lecteur" htmlFor="collage">Votre tableau</label>
         <textarea id="collage" rows={7} value={texte} onChange={(e) => setTexte(e.target.value)} spellCheck={false} placeholder={"Client\tE-mail\tMontant"} />
         {erreur && <p className="erreur-texte" role="alert">{erreur}</p>}
         <div className="apport-actions">
           <button type="button" className="encre" disabled={!texte.trim()} onClick={() => lire(texte)}>Lire ce tableau</button>
-          <label className="apport-fichier">Ouvrir un fichier CSV<input className="lecteur" type="file" accept=".csv,.txt,.tsv" onChange={(e) => void ouvrir(e)} /></label>
+          <label className="apport-fichier">Ouvrir un fichier<input className="lecteur" type="file" accept=".xlsx,.csv,.txt,.tsv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void ouvrir(f); }} /></label>
           <button type="button" className="lien" onClick={() => { setTexte(EXEMPLE_TABLEAU); lire(EXEMPLE_TABLEAU); }}>Essayer avec un exemple</button>
         </div>
       </div>

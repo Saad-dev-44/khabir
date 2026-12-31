@@ -27,7 +27,7 @@ const faux = createServer((req, res) => {
 
 const next = (port, env) => spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", port],
   { env: { ...process.env, ANTHROPIC_API_KEY: "", ...env }, stdio: ["ignore", "ignore", "inherit"] });
-const serveurs = [next("3210", {}), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", PARAPHE_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
+const serveurs = [next("3210", { PARAPHE_SECRET: "secret-de-test-assez-long-pour-le-sceau" }), next("3211", { ANTHROPIC_API_KEY: "cle-factice", ANTHROPIC_BASE_URL: "http://localhost:3212", PARAPHE_MAX_PAR_JOUR: "6", NO_PROXY: "localhost" })];
 const pret = async (u) => { for (let i = 0; i < 100; i++) { try { if ((await fetch(u)).ok) return; } catch { /* pas encore */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error(`${u} ne répond pas`); };
 
 const nav = await chromium.launch();
@@ -45,8 +45,8 @@ async function ouvrir(options = {}) {
 }
 const site = (p) => p.frameLocator("iframe");
 const lancer = async (p, metier) => {
+  await p.getByLabel("Aller vite").check(); // avant : le choix d'un dossier fait défiler la page
   await p.getByRole("button", { name: metier }).click();
-  await p.getByLabel("Aller vite").check();
   await p.getByRole("button", { name: "Lancer le plan" }).click();
 };
 const dessiner = async (p) => {
@@ -57,7 +57,7 @@ const dessiner = async (p) => {
   await p.mouse.up();
 };
 const signer = (p) => p.getByRole("button", { name: "Signer", exact: true });
-const etats = (p) => p.locator(".pastille").allTextContents();
+const etats = (p) => p.locator(".pv .pastille").allTextContents();
 const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor();
 const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
 
@@ -65,7 +65,7 @@ const tests = {
   async "mon tableau : lire, affiner, signer, repartir avec de vrais fichiers"() {
     const p = await ouvrir();
     const appels = [];
-    p.on("request", (r) => r.method() === "POST" && appels.push(r.url()));
+    p.on("request", (r) => r.method() === "POST" && appels.push({ url: r.url(), corps: r.postData() }));
     await p.getByRole("button", { name: /^Votre tableau/ }).click();
     await p.locator("#collage").fill("juste une phrase");
     await p.getByRole("button", { name: "Lire ce tableau" }).click();
@@ -77,6 +77,7 @@ const tests = {
     await p.getByLabel("Votre message").fill("seulement plus de 500 €");
     await p.getByRole("button", { name: "Envoyer", exact: true }).click();
     await p.getByText(/Plan modifié/).waitFor();
+    assert.ok((await p.locator(".fil").textContent()).match(/non valable\s: Ida/));
     await p.getByLabel("Aller vite").check();
     await p.getByRole("button", { name: "Lancer le plan" }).click();
     await p.getByRole("button", { name: /Signer aussi/ }).click();
@@ -88,12 +89,61 @@ const tests = {
     const noms = execFileSync("python3", ["-I", "-c", "import sys,zipfile,email,email.policy\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\nfor n in z.namelist():\n m=email.message_from_bytes(z.read(n),policy=email.policy.default);print(m['to'],'|',m['subject'],'|',len(m.get_content())>40)", zip], { encoding: "utf8" });
     assert.equal(noms, "zoe@z.example | Votre dossier : Zoé | True\nugo@u.example | Votre dossier : <b>Ugo</b> | True\n");
     const w = JSON.parse(readFileSync(await prendre(/n8n/), "utf8"));
-    assert.equal(w.nodes.length, 9);
+    assert.equal(w.nodes.length, 10);
     assert.ok(!JSON.stringify(w).includes("zoe@"), "aucune ligne du tableau dans le workflow");
-    assert.deepEqual(appels, [], "rien n'est envoyé au serveur");
+    assert.ok(appels.every((x) => x.url.endsWith("/api/sceau") && /^\{"empreinte":"[0-9a-f]{64}"\}$/.test(x.corps)), "seule l'empreinte part au serveur");
+    await p.locator(".tampon").waitFor();
+    await p.getByRole("button", { name: "Utiliser ma mesure" }).click();
+    await photo(p, "8-releve", { fullPage: true });
+    const preuve = await prendre("Procès-verbal");
+    await p.getByRole("link", { name: "Vérifier un procès-verbal" }).click();
+    await p.locator("input[type=file]").setInputFiles(preuve);
+    await p.getByRole("heading", { name: "Intact" }).waitFor();
+    await p.waitForTimeout(500);
+    await photo(p, "10-intact", { fullPage: true });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await photo(p, "11-preuve-mobile", { fullPage: true });
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "le procès-verbal tient sur un téléphone");
+    await p.pdf({ path: `${captures}pv.pdf`, format: "A4" });
+    const papier = execFileSync("pdftotext", ["-l", "1", `${captures}pv.pdf`, "-"], { encoding: "utf8" });
+    assert.ok(papier.includes("Procès-verbal") && papier.includes("zoe@z.example"), "la première page imprimée montre ce qui a été signé");
+    await p.locator("input[type=file]").setInputFiles({ name: "faux.json", mimeType: "application/json", buffer: Buffer.from(readFileSync(preuve, "utf8").replace("900,00", "100,00")) });
+    await p.getByRole("heading", { name: "Modifié", exact: true }).waitFor();
+    await p.locator("input[type=file]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await p.getByText(/n'est pas un procès-verbal/).waitFor();
+  },
+  async "un vrai fichier Excel, avec dates et feuille cachée"() {
+    const x = `${captures}rdv.xlsx`;
+    execFileSync("python3", ["-I", "-c", `import sys,openpyxl,datetime as d
+w=openpyxl.Workbook();w.active.title='cache';w.active['A1']='secret';w.active.sheet_state='hidden'
+s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zoé & fils',d.datetime(2027,1,12),d.time(9,30),1234.5]);s.append(['Léo',d.datetime(2027,1,13),None,10]);w.active=1;w.save(sys.argv[1])`, x]);
+    const p = await ouvrir();
+    await p.getByRole("button", { name: /^Votre tableau/ }).click();
+    await p.locator("input[type=file]").setInputFiles(x);
+    await p.getByText("2 lignes et 4 colonnes lues").waitFor();
+    await p.getByLabel("Créer un rendez-vous par ligne").check();
+    await p.getByRole("button", { name: "Préparer le plan" }).click();
+    await p.getByText(/1 ligne a une information manquante\s: Léo/).waitFor();
+    await site(p).getByRole("cell", { name: "Zoé & fils" }).waitFor();
+    assert.deepEqual(await site(p).locator("tbody tr").first().locator("td").allTextContents(), ["Zoé & fils", "12/01/2027", "09:30", "1234,5"]);
+    await p.getByLabel("Aller vite").check();
+    await p.getByRole("button", { name: "Lancer le plan" }).click();
+    await signer(p).click();
+    await fini(p);
+    assert.deepEqual(await etats(p), ["Faite", "Incomplète"]);
+  },
+  async "le chat repart d'un tableau à un dossier"() {
+    const p = await ouvrir();
+    const appels = [];
+    p.on("request", (r) => r.method() === "POST" && appels.push({ corps: r.postData() }));
+    await p.getByRole("button", { name: /^Votre tableau/ }).click();
+    await p.getByRole("button", { name: "Essayer avec un exemple" }).click();
+    await p.getByRole("button", { name: "Préparer le plan" }).click();
+    await p.getByText(/J'ai votre tableau/).waitFor();
     await p.getByRole("button", { name: /^Comptabilité/ }).click();
     await p.getByText(/je prends les factures/).waitFor();
-    assert.ok(appels.length === 1);
+    assert.equal(appels.length, 1);
+    assert.ok(!appels[0].corps.includes("votre tableau"), "l'ancien échange reste privé");
   },
   async "le dossier de projet"() {
     const p = await ouvrir();
@@ -101,7 +151,10 @@ const tests = {
     await p.getByRole("heading", { level: 1, name: /De la démonstration/ }).waitFor();
     await photo(p, "9-dossier", { fullPage: true });
     await p.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "pas de débordement");
+    for (const u of ["/dossier", "/verifier", "/"]) {
+      await p.goto(SANS + u);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de débordement sur ${u}`);
+    }
   },
   async "comptabilité, puis relance sans doublon"() {
     const p = await ouvrir();

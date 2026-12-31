@@ -1,5 +1,6 @@
 import { type Champ, type Cible, type Destination, type Source, destination } from "./catalogue";
 import { type IdEtape, type Ligne, type Recette, defaut, garder, remplir, sourceDe, verifierRecette } from "./recette";
+import { normaliser, plusRessemblant } from "./texte";
 
 /** Accès au navigateur. Le moteur ne connaît que cette interface : on peut la brancher sur un autre navigateur. */
 export interface Pilote {
@@ -16,7 +17,8 @@ export interface Pilote {
 export interface Retrouve { attendu: string; trouve: string }
 
 export type EtatLigne = "faite" | "deja" | "passee" | "incomplete" | "a_verifier" | "echec";
-export interface Resultat { nom: string; etat: EtatLigne; detail: string; /** Ce qui a été signé, pour les lignes faites. */ contenu?: Ligne }
+export interface Resultat { nom: string; etat: EtatLigne; detail: string; /** Ce qui a été signé, pour les lignes faites. */ contenu?: Ligne;
+  /** Accord donné : heure, et s'il portait sur cette ligne ou sur toutes les suivantes. */ accord?: { heure: string; lot: boolean } }
 
 export interface DemandeSignature {
   nom: string; rang: number; total: number; action: string; bouton: string;
@@ -32,7 +34,8 @@ export type Evenement =
   | { type: "lignes"; lues: number; gardees: number }
   | { type: "resultat"; resultat: Resultat };
 
-export interface Bilan { etat: "termine" | "arrete" | "echec"; message: string; resultats: Resultat[]; retrouves: Retrouve[] }
+export interface Bilan { etat: "termine" | "arrete" | "echec"; message: string; resultats: Resultat[]; retrouves: Retrouve[];
+  /** Mesuré : temps passé par la personne à relire et décider, en ms, et nombre de décisions. */ lecture: { ms: number; decisions: number } }
 
 export class Arret extends Error {}
 
@@ -51,7 +54,8 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function executer(recette: Recette, o: Options): Promise<Bilan> {
   const resultats: Resultat[] = [];
   const retrouves: Retrouve[] = [];
-  const bilan = (etat: Bilan["etat"], texte: string): Bilan => ({ etat, message: texte, resultats, retrouves });
+  const lecture = { ms: 0, decisions: 0 };
+  const bilan = (etat: Bilan["etat"], texte: string): Bilan => ({ etat, message: texte, resultats, retrouves, lecture });
 
   const erreurs = verifierRecette(recette);
   if (erreurs.length) return bilan("echec", erreurs.join(" "));
@@ -86,6 +90,15 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
     o.emettre({ type: "lignes", lues: lu.lignes.length, gardees: lignes.length });
     o.emettre({ type: "journal", niveau: "info", texte: `${lu.lignes.length} lignes lues, ${lignes.length} gardées.` });
     if (!lignes.length) return bilan("termine", "Aucune ligne ne correspond à vos conditions. Rien n'a été fait.");
+
+    // Une exclusion qui ne correspond à personne est sans doute une faute de frappe : l'ignorer enverrait trop de lignes.
+    for (const f of recette.filtres) {
+      if (f.operateur !== "different" || src.colonnes.find((c) => c.id === f.colonne)?.valeurs) continue;
+      const noms = [...new Set(lu.lignes.map((l) => l[f.colonne] ?? ""))];
+      if (noms.some((x) => normaliser(x) === normaliser(f.valeur))) continue;
+      const i = plusRessemblant(f.valeur, noms);
+      return bilan("echec", `Vous voulez exclure « ${f.valeur} », mais je ne trouve pas ce nom. ${i >= 0 ? `Vouliez-vous dire « ${noms[i]} » ? ` : ""}Rien n'a été fait.`);
+    }
 
     let toutSigner: string | null = null; // libellé du bouton pour lequel l'accord global a été donné
 
@@ -131,11 +144,13 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
           const fidele = vu.every((x, k) => x === valeurs[k]!.texte);
           if (toutSigner === bouton.libelle && fidele && !motif) { decision = "signer"; break; }
           o.emettre({ type: "etape", etape: "signer", ...ou });
+          const debut = Date.now();
           decision = await o.signer({
             nom, rang: ou.rang, total: ou.total, action: dst.action, bouton: bouton.libelle,
             contenu: valeurs.map((v, k) => ({ libelle: v.champ.libelle, valeur: vu[k]!, long: !!v.champ.long })),
             motif: motif ?? (fidele ? undefined : "Le formulaire ne contient pas exactement ce que j'avais écrit. Relisez avant de signer."),
           });
+          lecture.ms += Date.now() - debut; lecture.decisions++;
           if (decision !== "signer" && decision !== "tout_signer") break;
           const apres = await relire(p, valeurs);
           if (apres.every((x, k) => x === vu[k])) break;
@@ -146,6 +161,7 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
         if (decision === "passer") { ajouter({ nom, etat: "passee", detail: "vous avez choisi de passer cette ligne." }); continue; }
         if (decision === "tout_signer") toutSigner = bouton.libelle;
 
+        const accord = { heure: new Date().toISOString(), lot: decision === "tout_signer" || toutSigner !== null };
         const signees = await relire(p, valeurs);
         o.emettre({ type: "etape", etape: "valider", ...ou });
         clique = true;
@@ -157,8 +173,8 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
         let vue = await dejaPresente(p, dst, attendues);
         while (!vue && Date.now() < fin) { await pause(100); vue = await dejaPresente(p, dst, attendues); }
         ajouter(vue
-          ? { nom, etat: "faite", detail: `fait et retrouvé dans ${dst.nom}.`, contenu: Object.fromEntries(attendues.map((v) => [v.champ.id, v.texte])) }
-          : { nom, etat: "a_verifier", detail: `j'ai cliqué, mais je ne retrouve pas la ligne dans ${dst.nom}. À vérifier avant de recommencer.` });
+          ? { nom, etat: "faite", detail: `fait et retrouvé dans ${dst.nom}.`, accord, contenu: Object.fromEntries(attendues.map((v) => [v.champ.id, v.texte])) }
+          : { nom, etat: "a_verifier", detail: `j'ai cliqué, mais je ne retrouve pas la ligne dans ${dst.nom}. À vérifier avant de recommencer.`, accord });
       } catch (e) {
         if (e instanceof Arret && !clique) throw e;
         ajouter(clique
