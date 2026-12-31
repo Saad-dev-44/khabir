@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Paraphe",
+  "version": "1.0.0",
+  "description": "Montrez une tâche une seule fois : Paraphe la refait sur les autres lignes, et vous demande votre accord.",
+  "minimum_chrome_version": "116",
+  "action": { "default_title": "Ouvrir Paraphe", "default_icon": { "16": "icones/16.png", "48": "icones/48.png", "128": "icones/128.png" } },
+  "icons": { "16": "icones/16.png", "48": "icones/48.png", "128": "icones/128.png" },
+  "side_panel": { "default_path": "panneau.html" },
+  "background": { "service_worker": "fond.js" },
+  "permissions": ["sidePanel", "scripting", "storage", "alarms", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

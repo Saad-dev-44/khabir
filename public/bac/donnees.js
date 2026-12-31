@@ -27,4 +27,20 @@ window.DONNEES = {
     ["Sacha Lorival", "Assistant de gestion", "sacha@candidats.example", "3", "13/01/2027", "15:30", "Présélection"],
     ["Alix Montrieux", "Conductrice de travaux", "alix@candidats.example", "5", "", "", "Présélection"],
   ],
+  // Ce qui arrive le lendemain matin, quand la démonstration passe au jour suivant.
+  demain: {
+    factures: [
+      ["F-2049", "Voilerie Tramontane", "compta@tramontane.example", "1 360,00 €", "04/02/2027", "À saisir"],
+      ["F-2050", "Papeterie Noroît", "facturation@noroit.example", "89,90 €", "05/02/2027", "À saisir"],
+      ["F-2051", "Électricité Zéphyr", "pro@zephyr.example", "2 480,00 €", "09/02/2027", "À saisir"],
+    ],
+    devis: [
+      ["D-325", "Crèche Les Lutins", "bureau@lutins.example", "Sol souple", "6 300,00 €", "11", "Envoyé"],
+      ["D-326", "Restaurant La Drisse", "salle@drisse.example", "Terrasse en bois", "21 900,00 €", "12", "Envoyé"],
+    ],
+    candidatures: [
+      ["Lou Castellane", "Assistante de gestion", "lou@candidats.example", "6", "15/01/2027", "09:00", "Présélection"],
+      ["Gaël Ruisseau", "Conducteur de travaux", "gael@candidats.example", "8", "15/01/2027", "10:30", "Présélection"],
+    ],
+  },
 };

@@ -1,0 +1,10 @@
+@font-face{font-family:"Bricolage Grotesque Variable";font-display:swap;font-weight:200 800;src:url(police.woff2) format("woff2-variations")}
+html,body{height:100%;background:#fff}
+#racine{height:100%;max-width:640px;margin:0 auto;display:flex}
+#racine>*{flex:1;min-width:0}
+.carnet-page{padding:20px 18px 16px}
+.carnet-page h2{font-size:1.9rem}
+.depart{display:grid;gap:8px;border-top:1px solid var(--filet);padding-top:14px}
+.depart label{display:grid;gap:6px;color:var(--gris)}
+.depart input[type=url]{width:100%;min-height:44px;border:1px solid #8b92b4;border-radius:8px;padding:9px 11px;background:#fff;color:var(--nuit)}
+.depart .lus{color:var(--nuit);background:#e9ebff;border-radius:6px;padding:10px 12px;line-height:1.35}

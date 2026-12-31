@@ -134,7 +134,7 @@ export type IdEtape = "ouvrir" | "lire" | "trier" | "aller" | "remplir" | "signe
 export interface Etape { id: IdEtape; titre: string; explication: string; parLigne: boolean }
 
 /** Garde les guillemets français collés à leur contenu en fin de ligne. */
-export const insecable = (t: string) => t.replace(/« /g, "«\u00a0").replace(/ (»|[:;!?€])/g, "\u00a0$1");
+export const insecable = (t: string) => t.replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(\D|$))/g, "$1\u00a0").replace(/ (»|[:;!?€])/g, "\u00a0$1");
 
 /** Les étapes affichées à l'utilisateur. La signature en fait toujours partie. */
 export function etapes(r: Recette): Etape[] {

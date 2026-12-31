@@ -4,7 +4,7 @@ import { type Encre, PAR_SOMMET, auCadre, ruban } from "./encre";
 import { regard, voeu } from "./etat";
 import { type M4, Programme, fois, inverser, ortho, perspective, poser, regarder, tourner, unite } from "./gl";
 import * as N from "./nuanceurs";
-import { ARRET, FILE, FILM, type Heure, INTACT, MODIFIE, PAGES, RANGE, REPOS, TEMPETE, TENUES, type Vue, entreHeures, entreVues, moment } from "./plans";
+import { ARRET, FILE, FILM, type Heure, INTACT, MODIFIE, PAGES, RANGE, REPOS, TEMPETE, TENUES, type Vue, entreHeures, entreVues, lumiere, moment } from "./plans";
 
 const FEUILLES = 296, RAYON_OMBRE = 74, COTE_OMBRE = 2048;
 const VERS_SOLEIL = unite([-0.62, 0.5, -0.34]), VERS_LAMPE = unite([-20, 54, 11]);
@@ -161,7 +161,7 @@ export async function lever(toile: HTMLCanvasElement, calme: boolean, pret: () =
     const haute = L / H < 0.9 ? 1 : 0;
     if (plan === "film") { const m = moment(voeu.film), a = FILM[m.a]!, b = FILM[m.b]!; return { vue: entreVues(a.vues[haute], b.vues[haute], m.f), heure: entreHeures(a.heure, b.heure, m.f), feuilles: FILM[m.tenu]!.feuilles, tenu: m.tenu }; }
     const p = PAGES[plan], v = plan === "verifier" ? voeu.verdict : null;
-    return { vue: p.vues[haute], heure: v === "modifie" ? MODIFIE : v === "intact" ? INTACT : p.heure, feuilles: v === "modifie" ? TEMPETE : v === "intact" ? RANGE : p.feuilles, tenu: -1 };
+    return { vue: p.vues[haute], heure: v === "modifie" ? MODIFIE : v === "intact" ? INTACT : plan === "routines" ? lumiere(voeu.jour) : p.heure, feuilles: v === "modifie" ? TEMPETE : v === "intact" ? RANGE : p.feuilles, tenu: -1 };
   }
 
   function avancer(dt: number) {

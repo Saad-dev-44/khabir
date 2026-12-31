@@ -4,6 +4,7 @@
   const params = new URLSearchParams(location.search);
   const lire = (cle, defaut) => { try { return JSON.parse(sessionStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
   const relooke = lire("paraphe.relooke", false) === true;
+  if (lire("paraphe.demain", false) === true) for (const [k, v] of Object.entries(DONNEES.demain)) DONNEES[k].push(...v);
   const L = (normal, change) => (relooke ? change : normal);
 
   const LISTES = {

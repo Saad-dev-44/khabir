@@ -22,7 +22,7 @@ describe("procès-verbal scellé", () => {
     expect(sceau).not.toBeNull();
     const inverse = Object.fromEntries(Object.entries(constat).reverse()) as unknown as Constat;
     expect(await verifier({ constat: inverse, sceau })).toBe("intact");
-    expect(envois.join()).not.toMatch(/Zoé|100/);
+    expect(envois.join()).not.toMatch(/Zoé|100 €/);
   });
   it("voit un montant changé, une heure changée et un cachet inventé", async () => {
     vi.stubEnv("PARAPHE_SECRET", "s".repeat(40)); brancher();

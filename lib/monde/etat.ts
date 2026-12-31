@@ -4,7 +4,7 @@ import { EXEMPLE_CHEMINS, type Point, type Trait } from "../trace";
  * Ce que les pages demandent au monde 3D. Elles écrivent ici, le monde lit à chaque image :
  * sans carte graphique, personne ne lit et les pages marchent quand même.
  */
-export type Plan = "film" | "atelier" | "gains" | "verifier" | "projet";
+export type Plan = "film" | "atelier" | "gains" | "verifier" | "projet" | "routines";
 export const voeu = {
   plan: "film" as Plan,
   /** Avancée du film de l'accueil, de 0 à 1. */
@@ -16,6 +16,8 @@ export const voeu = {
   encre: 0,
   anime: true,
   gains: null as readonly number[] | null,
+  /** L'heure de la journée sous délégation, de 0 (matin) à 1 (soir). */
+  jour: 0,
   verdict: null as "intact" | "modifie" | null,
   /** Un accord vient d'être signé, une ligne vient d'aboutir. */
   coups: 0,

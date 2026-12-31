@@ -217,6 +217,9 @@ export function repondreLocalement(message: string, ctx: Contexte): Reponse {
     if (!idSource) return dire(`Je n'ai pas compris ce changement. Essayez « seulement plus de 1 000 € » ou « sauf » suivi d'un nom. ${AIDE}`);
   }
 
+  if (/\b(tous les (jours|matins|soirs|mois|lundis|mardis|mercredis|jeudis|vendredis)|toutes les (semaines|heures)|chaque (jour|matin|soir|semaine|mois|lundi|mardi|mercredi|jeudi|vendredi)|automatiquement|tout seul)\b/.test(n)) {
+    return dire("Ici, un plan se lance à la main. Pour une tâche qui revient, montrez-la-moi une fois dans « Montrer », ou signez vos limites dans « Routines » : je m'en occupe ensuite chaque jour.");
+  }
   if (!idSource) return dire(`Je n'ai pas reconnu quoi lire. ${AIDE}`);
   const cible = idDestination ?? PAR_DEFAUT[idSource];
   const modele = MODELES[idSource][cible];

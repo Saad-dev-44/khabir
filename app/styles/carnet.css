@@ -1,0 +1,56 @@
+/* Montrer : le site à gauche, le carnet de consignes à droite. Le carnet est aussi le panneau de l'extension. */
+.montrer{height:calc(100dvh - var(--haut));min-height:560px;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:0 20px;padding:8px clamp(14px,1.6vw,36px) 22px;max-width:1880px;margin:0 auto}
+@media (min-width:901px){:root:has(.montrer) .entete{padding-inline:clamp(14px,1.6vw,36px)}}
+.bascule{display:none}
+.carnet-colonne{min-height:0;display:flex;background:var(--papier);color:var(--nuit);border-radius:5px;box-shadow:var(--pile)}
+.carnet-colonne>*{flex:1;min-width:0}
+.carnet-page{display:flex;flex-direction:column;gap:14px;overflow-y:auto;overscroll-behavior:contain;padding:24px 24px 20px;scrollbar-width:thin}
+.carnet-page>*{flex:none}
+.carnet-page h2{font-size:clamp(1.9rem,2.5vw,2.45rem);outline-offset:6px}.carnet-page h2:focus:not(:focus-visible){outline:0}
+.carnet-page h3{font-size:1.15rem}
+.carnet-aide{color:var(--gris);line-height:1.42;overflow-wrap:anywhere}.carnet-aide em,.compris em{font-style:normal;color:var(--encre2);font-weight:620}
+.carnet-page>.actions{position:sticky;z-index:2;bottom:-20px;margin:auto -24px -20px;padding:12px 24px 18px;gap:8px 14px;background:linear-gradient(transparent,#fff 10px)}.carnet-page>.actions .encre{flex:1 0 auto}
+.choix{display:grid;gap:5px}.choix .boite{padding:9px 50px 9px 10px;font-weight:400;font-size:.95rem}.choix .boite::after{right:15px;width:20px;height:20px;margin-top:-10px}.choix .boite:hover{translate:-6px 0}.choix .boite strong{font-size:1.2rem;margin-bottom:2px}
+
+/* Les valeurs de la ligne : des étiquettes que l'on colle dans le site. */
+.valeurs{display:flex;flex-wrap:wrap;gap:8px}
+.valeurs button{border:0;border-radius:4px;padding:7px 12px 8px;text-align:left;font-weight:660;color:var(--encre2);background:#e9ebff;box-shadow:0 1px 0 #fff,0 2px 0 #b9c0f1,0 4px 8px rgb(20 30 120/.16);max-width:100%;overflow-wrap:anywhere}
+.valeurs button:hover{background:#d9deff}.valeurs button span{display:block;font-size:.8rem;font-weight:500;color:var(--gris)}
+.vu{flex:1 1 auto!important;min-height:120px;background:#f4f5fb;border-radius:5px;padding:14px 16px}
+.vu ol,.compris,.avance,.gardees ul,.suites,.lignes-choix ul{list-style:none}
+.vu li{padding:8px 0;border-top:1px solid var(--filet);line-height:1.3;animation:glisser .3s var(--calme)}.vu li:first-child{border:0}.vu li strong{display:block;color:var(--encre2);overflow-wrap:anywhere;white-space:pre-line}
+
+.compris li{position:relative;display:grid;gap:6px;padding:11px 48px 12px 0;border-top:1px solid var(--filet);line-height:1.3}
+.carnet-page select,.carnet-page textarea,.carnet-page input[type=time]{width:100%;min-width:0;min-height:44px;background:#fff;border:1px solid #8b92b4;border-radius:8px;padding:9px 11px;font-size:1rem}
+.compris select{color:var(--encre2);font-weight:620;background:#f4f5fb;border-color:#c5cbe6}
+.modele{white-space:pre-line;background:#f4f5fb;border-radius:6px;padding:10px 12px;font-size:.95rem}
+.accord{color:var(--encre);font-weight:640}
+.croix{position:absolute;right:-6px;top:3px;width:44px;height:44px;border:0;padding:15px;color:var(--gris)}.croix svg{display:block;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.croix:hover{color:var(--alerte)}
+.lignes-choix summary,.apporter summary{padding:11px 0;font-weight:640;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.lignes-choix label,.refonte,.gardee-heure{display:flex;gap:11px;align-items:center;min-height:44px;line-height:1.3;cursor:pointer}.lignes-choix li+li{border-top:1px solid var(--filet)}
+.carnet-page :is(input[type=checkbox],input[type=radio]){width:19px;height:19px;margin:0;flex:none;accent-color:var(--encre)}
+.autonomie{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}.autonomie legend{font-weight:640;padding:0 0 8px}
+.autonomie label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:#f4f5fb;border-radius:6px;cursor:pointer;line-height:1.35;color:var(--gris)}.autonomie strong{display:block;color:var(--nuit)}.autonomie label:has(:checked){background:#e3e7ff;box-shadow:inset 0 0 0 2px var(--encre)}.autonomie input{margin-top:2px}
+
+.avance li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--filet);line-height:1.3;color:var(--gris)}.avance em{font-style:normal;font-weight:640;flex:none}.avance small{display:block;font-size:.9rem}
+.avance [data-etat=faite]{color:var(--nuit)}.avance [data-etat=faite] em{color:var(--encre)}.avance [data-etat=ici]{color:var(--encre2);font-weight:640}.avance :is([data-etat=echec],[data-etat=a_verifier]) em{color:var(--alerte)}
+.carnet-page .bon{scroll-margin:88px;padding:18px 18px 16px;background:#f4f5fb;box-shadow:none}
+.demain{background:#e9ebff;border-radius:6px;padding:18px;display:grid;gap:8px;justify-items:start}.demain h3{font-size:1.5rem}
+.suites{display:grid;gap:8px}.suites button{width:100%;text-align:left}
+.gardees{border-top:2px solid var(--nuit);padding-top:14px}.gardees li{padding:10px 0;display:grid;gap:2px}.gardees li span{color:var(--gris)}.gardee-heure input[type=time]{width:120px}
+.apporter[open]{display:grid;gap:10px}.apporter label{display:grid;gap:6px;color:var(--gris)}.apporter .actions{margin-top:10px}.apporter label:not(:first-of-type){margin-top:10px}.apporter .apport-fichier{color:var(--nuit);margin:0!important}
+.refonte{color:var(--gris)}
+
+.ailleurs>p,.ailleurs li{max-width:66ch}.ailleurs>p{margin:14px 0 22px}.ailleurs ol,.ailleurs ul{padding-left:1.3em;margin:22px 0;display:grid;gap:8px}.ailleurs ul{color:var(--gris)}.ailleurs code{font:inherit;font-weight:640;color:var(--encre2)}.ailleurs h3{font-size:1.35rem}
+.volet .retour{margin-bottom:16px;background:#fff}
+
+@media (max-width:1180px){.montrer{grid-template-columns:minmax(0,1fr) 380px}}
+@media (max-width:900px){.montrer{display:flex;flex-direction:column;padding:0 8px 10px;position:relative}
+.bascule{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:#fff;border-radius:5px 5px 0 0;color:var(--nuit)}.bascule button{border:0;font-weight:640;color:var(--gris)}.bascule [aria-pressed=true]{background:#e9ebff;color:var(--encre)}
+.montrer .plan{display:flex;flex:1;border-radius:0 0 5px 5px}.montrer .carnet-colonne{flex:1;border-radius:0 0 5px 5px}
+.montrer[data-vue=carnet] .plan{position:absolute;inset:0;visibility:hidden;z-index:-1}.montrer[data-vue=site] .carnet-colonne:not(:has([data-phase=montre])){display:none}
+/* Pendant la démonstration, les étiquettes restent sous le site. */
+.montrer:has([data-phase=montre]) .bascule{display:none}.montrer:has([data-phase=montre]) .plan{visibility:visible;position:relative;inset:auto;z-index:0;border-radius:5px}.montrer:has([data-phase=montre]) .carnet-colonne{flex:0 0 47%;border-radius:5px;margin-top:10px}
+.carnet-page{padding:20px 16px 16px}.carnet-page>.actions{margin:auto -16px -16px;padding:10px 16px 12px;bottom:-16px}.carnet-page :is(select,textarea,input){font-size:16px}
+.montrer [data-phase=montre].carnet-page{padding:14px 14px 10px;gap:9px}.montrer [data-phase=montre] h2{font-size:1.35rem}.montrer [data-phase=montre] .carnet-aide{font-size:.9rem;line-height:1.3}.montrer [data-phase=montre] .vu{flex:none!important;min-height:0;padding:9px 12px}.montrer [data-phase=montre] .vu h3,.montrer [data-phase=montre] .vu li:not(:last-child){display:none}.montrer [data-phase=montre] .vu:not(:has(li)){display:none}.montrer [data-phase=montre].carnet-page>.actions{bottom:-10px;margin:auto -14px -10px;padding:6px 14px 8px}.montrer [data-phase=montre]>.actions .encre{min-height:44px;padding:10px 18px}
+.second{display:none!important}}

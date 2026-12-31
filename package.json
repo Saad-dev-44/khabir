@@ -8,11 +8,12 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "extension": "node scripts/extension.mjs",
+    "build": "node scripts/extension.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node e2e/parcours.mjs",
+    "e2e": "node e2e/parcours.mjs && node e2e/extension.mjs",
     "examen": "node evaluation/passer.ts"
   },
   "dependencies": {

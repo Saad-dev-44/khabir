@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Plan, demander, voeu } from "@/lib/monde/etat";
 
-const PLANS: Record<string, Plan> = { "/": "film", "/atelier": "atelier", "/gains": "gains", "/verifier": "verifier", "/dossier": "projet" };
+const PLANS: Record<string, Plan> = { "/": "film", "/atelier": "atelier", "/montrer": "atelier", "/routines": "routines", "/gains": "gains", "/verifier": "verifier", "/dossier": "projet" };
 
 /** La ville de papier, derrière toutes les pages. Elle n'est construite qu'une fois ; en attendant, ou sans carte graphique, une image fixe la remplace. */
 export default function Monde() {

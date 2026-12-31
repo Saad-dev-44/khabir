@@ -19,10 +19,12 @@ const SEMAINES = [
 ];
 const RISQUES = [
   ["L'IA comprend mal la demande", "Elle ne remplit qu'un plan aux choix limités. Le code le vérifie et la personne le lit avant de lancer.", "En place"],
-  ["Un message part par erreur", "Rien ne part sans signature. L'accord porte sur le contenu relu dans la page.", "En place"],
+  ["Un message part par erreur", "Il faut une signature : ligne par ligne, ou une délégation avec des limites. Tout ce qui en sort revient à la personne.", "En place"],
   ["Un site change", "L'outil reconnaît un libellé proche. En cas de doute, il s'arrête et le dit.", "En place"],
   ["Des données personnelles sortent", "Le tableau apporté reste dans le navigateur. Les lignes ne sont jamais transmises à Claude.", "En place"],
   ["On conteste ce qui a été validé", "Chaque passage donne un procès-verbal scellé. Un seul caractère modifié se voit.", "En place"],
+  ["Quelqu'un envoie une fausse facture", "Un IBAN qui change ou un fournisseur inconnu arrête la routine, même si le mail demande de se dépêcher.", "En place"],
+  ["L'ordinateur est éteint à l'heure prévue", "L'extension travaille quand Chrome est ouvert. Pour la nuit, il faut un serveur ou n8n.", "À faire"],
   ["Deux personnes traitent la même ligne", "Il faut une base commune et des comptes. La démonstration n'en a pas.", "À faire"],
   ["Personne ne voit une panne", "Il faut une alerte et un historique gardé côté serveur.", "À faire"],
 ];
@@ -73,8 +75,8 @@ export default function Dossier() {
         <div><h2 id="t-donnees">Données personnelles</h2><ul>{RGPD.map((x) => <li key={x}>{x}</li>)}</ul></div>
         <div>
           <h2>Pourquoi pas une IA autonome ?</h2>
-          <p>Relire et signer prend quelques secondes. Rattraper un mauvais envoi peut prendre des heures et abîmer la confiance. Si les corrections deviennent très rares, l&apos;entreprise peut choisir de signer par lot. C&apos;est sa décision, prise sur des mesures.</p>
-          <Link className="bouton" href="/atelier?dossier=tableau">Essayer avec votre tableau</Link>
+          <p>Relire et signer prend quelques secondes. Rattraper un mauvais envoi peut prendre des heures et abîmer la confiance. On commence donc par signer chaque ligne. Quand les corrections deviennent très rares, l&apos;entreprise signe une délégation : l&apos;outil travaille seul dans ces limites, et les exceptions reviennent. C&apos;est sa décision, prise sur des mesures.</p>
+          <Link className="bouton" href="/routines">Voir une journée sous délégation</Link>
         </div>
       </section>
     </main>

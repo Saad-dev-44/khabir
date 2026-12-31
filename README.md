@@ -7,11 +7,29 @@ Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 | Page | Ce qu'on y fait |
 |---|---|
 | `/` | Traverser une ville de papier, signer dedans avec le stylo géant, voir ce que la ville était |
+| `/montrer` | Faire une tâche une seule fois dans un site, et le laisser faire les autres lignes, puis celles du lendemain |
+| `/routines` | Signer ses limites et le laisser traiter une journée de mails : factures, relances, rendez-vous |
 | `/atelier` | Faire travailler Paraphe sur un dossier ou sur son propre tableau |
 | `/gains` | Calculer le temps et l'argent gagnés avec ses chiffres |
 | `/verifier` | Dire si un procès-verbal a été modifié |
 | `/dossier` | Lire le projet : pilote de quatre semaines, examen de l'assistant, risques |
 
+
+## Montrer une fois
+
+On fait la première ligne à la main. Paraphe retient chaque clic et chaque valeur, retrouve de quelle colonne elle vient, et refait la suite. Il note ce que le site affiche après l'enregistrement : c'est ainsi qu'il sait qu'une ligne est faite, ou qu'elle l'était déjà.
+
+- **Autonomie** : signer chaque ligne, ou signer une fois. Même délégué, il revient si un bouton ou un champ a changé de nom, et avant tout bouton qui paie, vire ou supprime.
+- **Prudence** : une case vide met la ligne de côté, deux clics sans confirmation arrêtent tout, deux boutons qui se valent aussi.
+- **Secrets** : mots de passe, codes et cartes ne sont ni lus ni gardés. Il s'arrête et laisse taper.
+
+La page `/montrer` le fait sur les sites d'entraînement. **L'extension Chrome** (`extension/`) fait la même chose sur n'importe quel site, avec le même code, et sait recommencer chaque jour à une heure choisie si Chrome est ouvert. Elle demande l'accès site par site. `npm run extension` la fabrique dans `extension/dist` ; le site propose l'archive à télécharger.
+
+Pas encore couverts : les cadres (`iframe`) d'un site, l'envoi de fichiers, les tâches sur plusieurs onglets. L'extension n'est pas publiée sur le Chrome Web Store : elle s'installe en mode développeur.
+
+## Routines
+
+Les règles sont dans `lib/routines/noyau.ts` : lecture d'un mail, d'une facture Factur-X, CII ou UBL, contrôle du calcul, de l'IBAN, de l'expéditeur, des doublons et de la commande. Le même code part dans le workflow n8n (`node scripts/noyau.mjs` après chaque changement). La journée affichée est un exemple inventé. Le workflow n8n des factures n'a pas encore été essayé avec une vraie boîte mail.
 
 ## Apporter son propre tableau
 
@@ -46,6 +64,13 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 ## Démonstration en 2 minutes
 
+1. **Montrer**, « Saisir des factures » : cliquer dans un champ puis sur une valeur, enregistrer, « J'ai fini ».
+2. Choisir « Je signe une fois » et lancer : il fait les sept autres, et met de côté celle qui n'a pas d'échéance.
+3. « Passer à demain matin » : il trouve les nouvelles lignes et ne refait pas les anciennes.
+4. **Routines**, signer la délégation : la journée se déroule seule, et le faux IBAN de 11 h 26 vous attend.
+
+### Et dans l'atelier
+
 1. Faire défiler l'accueil et signer à la quatrième étape : ce paraphe servira pour chaque accord.
 2. Ouvrir l'**Atelier**, choisir **Bâtiment**, lire le plan, puis **Lancer le plan**.
 3. Au premier accord, changer l'objet du message dans la page, puis signer : Paraphe voit le changement et redemande.
@@ -58,6 +83,11 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 
 | Fichier | Rôle |
 |---|---|
+| `lib/gestes/page.ts` | Regarder et refaire des gestes dans une page |
+| `lib/gestes/tache.ts` | Comprendre la démonstration, refaire ligne par ligne |
+| `components/Carnet.tsx` | Le panneau de consignes, commun au site et à l'extension |
+| `extension/`, `scripts/extension.mjs` | L'extension Chrome et sa fabrication |
+| `lib/routines/` | Règles, journée d'exemple et export n8n des routines |
 | `lib/catalogue.ts` | Sites, colonnes et formulaires connus. On ajoute un site ici. |
 | `lib/recette.ts` | Format du plan, contrôle par rapport au catalogue, étapes affichées |
 | `lib/moteur.ts` | Exécution, demande de signature, doublons, preuve du résultat |
@@ -107,7 +137,8 @@ npm run e2e
 
 ## Limites
 
-- Les sites pilotés sont des sites d'entraînement. Pour de vrais sites, il faut écrire un autre `Pilote` (l'interface est dans `lib/moteur.ts`) qui commande un navigateur côté serveur, avec comptes, connexion et journal conservé.
+- L'atelier et la page Montrer travaillent sur des sites d'entraînement. Sur de vrais sites, c'est l'extension, dans le Chrome de la personne. Pour travailler ordinateur éteint, il faut un navigateur côté serveur, avec comptes et journal conservé.
+- Certains sites interdisent l'automatisation dans leurs conditions : à vérifier avant.
 - Le nombre de demandes à Claude est compté en mémoire, par instance du serveur.
 - L'assistant local comprend peu de tournures.
 - Les chiffres de départ du calcul de gain sont des exemples, pas des mesures.

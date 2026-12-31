@@ -7,10 +7,12 @@ import "./globals.css";
 import "./styles/film.css";
 import "./styles/atelier.css";
 import "./styles/pages.css";
+import "./styles/carnet.css";
+import "./styles/routines.css";
 
 export const metadata: Metadata = {
   title: "Paraphe : il fait le travail, vous signez",
-  description: "Un assistant qui fait vos tâches répétitives dans le navigateur, étape par étape, et attend votre accord avant chaque envoi.",
+  description: "Montrez une tâche une seule fois : Paraphe la refait sur toutes les autres, chaque jour, dans les limites que vous avez signées.",
 };
 export const viewport: Viewport = { themeColor: "#0b1050" };
 

@@ -159,7 +159,7 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByRole("heading", { level: 1, name: /De la démonstration/ }).waitFor();
     await photo(p, "13-projet", { fullPage: true });
     await p.setViewportSize({ width: 390, height: 844 });
-    for (const u of ["/dossier", "/verifier", "/gains", "/atelier", "/"]) {
+    for (const u of ["/montrer", "/routines", "/dossier", "/verifier", "/gains", "/atelier", "/"]) {
       await p.goto(SANS + u);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de débordement sur ${u}`);
     }
@@ -177,7 +177,9 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await photo(p, "1-signe");
     const dessin = await p.evaluate(() => JSON.parse(sessionStorage.getItem("paraphe.trace"))[0]);
     await p.evaluate(() => { const l = document.querySelector(".piste"); scrollTo({ top: l.offsetHeight - innerHeight, behavior: "instant" }); });
-    await p.getByRole("link", { name: "Lui confier un vrai dossier" }).click();
+    await p.getByRole("link", { name: "Lui montrer une tâche" }).last().click();
+    await p.waitForURL("**/montrer");
+    await p.getByRole("link", { name: "Atelier", exact: true }).click();
     await p.waitForURL("**/atelier");
     await lancer(p, "Comptabilité");
     await signer(p).waitFor();
@@ -197,6 +199,95 @@ s=w.create_sheet('RDV');s.append(['Nom','Date','Heure','Montant']);s.append(['Zo
     await p.getByRole("button", { name: "Arrêter" }).waitFor();
     await fini(p);
     assert.deepEqual(await etats(p), ["Déjà présente", "Déjà présente", "Incomplète", "Déjà présente"]);
+  },
+  async "montrer une fois, puis il refait seul, même demain et même si le site change"() {
+    const p = await ouvrir({}, "/montrer");
+    const lignes = () => p.locator(".avance em").allTextContents();
+    await p.getByRole("button", { name: /^Saisir des factures/ }).click();
+    await p.getByRole("heading", { name: /À vous/ }).waitFor();
+    assert.ok(await p.getByRole("button", { name: "J'ai fini" }).isDisabled(), "pas de fin sans geste");
+    await p.locator(".valeurs button", { hasText: "F-2041" }).click();
+    await p.getByText(/Cliquez d'abord dans un champ/).waitFor();
+    const coller = async (champ, valeur) => { await site(p).getByLabel(champ).click(); await p.locator(".valeurs button", { hasText: valeur }).click(); };
+    await coller("Numéro de facture", "F-2041");
+    await site(p).getByLabel("Nom du fournisseur").fill("papeterie noroît");
+    await coller("Montant TTC", "248,40");
+    await coller("Date d'échéance", "12/01/2027");
+    await site(p).getByRole("button", { name: "Enregistrer l'écriture" }).click();
+    await p.getByRole("button", { name: "J'ai fini" }).click();
+    await p.getByRole("heading", { name: /compris/ }).waitFor();
+    assert.deepEqual(await p.locator(".compris select").evaluateAll((l) => l.map((x) => x.value)), ["Numéro", "Fournisseur", "Montant TTC", "Échéance"]);
+    await photo(p, "14-compris");
+    await p.getByText("7 lignes à faire").click();
+    await p.locator(".lignes-choix label", { hasText: "F-2045" }).click();
+    await p.getByText("Je signe une fois").click();
+    await p.getByRole("button", { name: "Signer et lancer les 6 lignes" }).click();
+    await p.getByRole("heading", { name: /fini ce que/ }).waitFor();
+    assert.deepEqual(await lignes(), ["Faite", "Faite", "Faite", "Incomplète", "Faite", "Faite"]);
+    assert.equal(await p.locator(".bon").count(), 0, "aucune signature en plus");
+    await photo(p, "15-refait");
+    await p.getByRole("button", { name: "Voir le procès-verbal" }).click();
+    await p.locator(".tampon").waitFor();
+    await p.getByRole("button", { name: "Revenir au site" }).click();
+    // Le lendemain, avec un site refait : autres noms, autres identifiants, autre ordre.
+    await p.getByRole("button", { name: "Retour aux tâches" }).click();
+    await p.evaluate(() => sessionStorage.setItem("paraphe.demain", "true"));
+    await p.getByLabel(/Changer l'apparence/).check();
+    await p.getByRole("button", { name: "Faire les nouvelles lignes" }).click();
+    await p.getByText(/s'appelle maintenant/).waitFor();
+    await photo(p, "16-change");
+    await signer(p).click();
+    await p.getByRole("heading", { name: /fini ce que/ }).waitFor();
+    assert.deepEqual(await lignes(), ["Faite", "Incomplète", "Faite", "Faite", "Faite"], "la ligne laissée hier et les trois nouvelles, avec une seule signature");
+    const compta = await p.evaluate(() => JSON.parse(sessionStorage.getItem("paraphe.bac.compta")).map((l) => l.numero));
+    assert.equal(compta.length, new Set(compta).size, "aucun doublon");
+    assert.equal(compta.length, 10);
+  },
+  async "montrer à ma place : un mail avec un texte composé"() {
+    const p = await ouvrir({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/montrer");
+    await p.getByRole("button", { name: /^Relancer des devis/ }).click();
+    await p.getByRole("button", { name: "Montrer à ma place" }).click();
+    await p.locator(".vu li[data-type=cliquer]").waitFor();
+    await photo(p, "17-montrer-mobile");
+    await p.getByRole("button", { name: "J'ai fini" }).click();
+    await p.locator(".modele").nth(1).waitFor();
+    assert.deepEqual(await p.locator(".modele").last().locator("em").allTextContents(), ["Devis", "Client"]);
+    await p.getByRole("button", { name: /Refaire sur les 6 autres/ }).click();
+    await signer(p).waitFor();
+    await photo(p, "18-montrer-signature");
+    await p.getByRole("button", { name: /Signer aussi/ }).click();
+    await p.getByRole("button", { name: "Passer à demain matin" }).click();
+    await p.waitForFunction(() => /2 faites/.test(document.querySelector(".carnet-aide")?.textContent ?? ""));
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  },
+  async "routines : une journée sous délégation"() {
+    const p = await ouvrir({}, "/routines");
+    await p.getByLabel("Première relance, en jours").fill("20");
+    await p.getByText(/doivent s'espacer/).waitFor();
+    await p.getByLabel("Première relance, en jours").fill("7");
+    await p.getByRole("button", { name: "Signer et lancer la journée" }).click();
+    await p.locator(".attente .bon").first().waitFor(); // l'horloge avance seule jusqu'à la première exception
+    await p.getByRole("button", { name: "Aller au soir" }).click();
+    await p.getByText("La journée est finie").waitFor();
+    assert.match(await p.locator(".cadran p").textContent(), /10 réglés sans vous, 6 qui attendent/);
+    const bon = (nom) => p.locator(".attente .bon", { hasText: nom });
+    assert.match(await bon("Outillage Misaine").textContent(), /n'est pas celle de Outillage Misaine/);
+    await bon("Outillage Misaine").getByRole("button", { name: "Refuser" }).click();
+    await bon("Énergie Suroît").getByRole("textbox").fill("bientôt");
+    await bon("Énergie Suroît").getByRole("button", { name: "Signer" }).click();
+    await p.getByText(/Écrivez l'échéance/).waitFor();
+    await bon("Énergie Suroît").getByRole("textbox").fill("12/02/2027");
+    await bon("Énergie Suroît").getByRole("button", { name: "Signer" }).click();
+    await bon("384,00").getByRole("button", { name: "Signer" }).click();
+    await bon("144,00").waitFor({ state: "detached" }); // même fournisseur, accepté : la suivante part seule
+    await photo(p, "19-routines");
+    await p.locator("#facture").fill("Facture n° ZED-9\nTotal HT : 100,00 €\nTVA : 20,00 €\nTotal TTC : 120,00 €\nÉchéance : 01/03/2027");
+    await p.getByRole("button", { name: "Lui donner" }).click();
+    await p.locator(".arrivees li", { hasText: "120,00" }).first().waitFor();
+    const [f] = await Promise.all([p.waitForEvent("download"), p.locator("li", { hasText: "Comptabilité," }).getByRole("button", { name: "Télécharger" }).click()]);
+    assert.match(readFileSync(await f.path(), "utf8"), /SUR-661/);
+    await p.getByRole("button", { name: "Dresser le procès-verbal" }).click();
+    await p.locator(".tampon").waitFor();
   },
   async "bâtiment après une refonte des sites"() {
     const p = await ouvrir();

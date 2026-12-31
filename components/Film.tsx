@@ -7,7 +7,7 @@ import { demander, ecrire, regard, tracer, voeu } from "@/lib/monde/etat";
 import { TENUES, moment } from "@/lib/monde/plans";
 import { EXEMPLE_CHEMINS, HAUTEUR, LARGEUR, type Point, type Trait, assezLong, rentrer, versChemin } from "@/lib/trace";
 
-const ETAPES = ["Ouvrir", "Lire", "Remplir", "Signer", "Prouver"] as const;
+const ETAPES = ["Ouvrir", "Montrer", "Refaire", "Signer", "Prouver"] as const;
 const borner = ([x, y]: Point): Point => [Math.min(LARGEUR + 60, Math.max(-60, x)), Math.min(HAUTEUR + 90, Math.max(-60, y))];
 
 /** Le film de l'accueil : le défilement mène la caméra, et au milieu c'est au visiteur d'écrire. */
@@ -71,13 +71,13 @@ export default function Film() {
       <div className="scene">
         <div {...moments(0)}>
           <h1>Il fait le travail. Vous signez.</h1>
-          <p>Factures, relances, rendez-vous&nbsp;: Paraphe remplit vos logiciels et vous présente chaque page à signer.</p>
-          <div className="actions"><Link className="bouton" href="/atelier">Ouvrir l&apos;atelier</Link><button type="button" className="lien" onClick={() => aller(1)}>Voir comment</button></div>
+          <p>Montrez une tâche une seule fois, dans vos sites. Paraphe la refait sur toutes les lignes, chaque jour.</p>
+          <div className="actions"><Link className="bouton" href="/montrer">Lui montrer une tâche</Link><button type="button" className="lien" onClick={() => aller(1)}>Voir comment</button></div>
         </div>
-        <div {...moments(1)}><h2>Il lit.</h2><p>Vos factures, vos devis, vos candidats. Il ne sort que les pages que vous avez demandées.</p></div>
-        <div {...moments(2)}><h2>Il remplit.</h2><p>Champ par champ, dans vos logiciels, sous vos yeux. S&apos;il manque une information, il s&apos;arrête.</p></div>
+        <div {...moments(1)}><h2>Il regarde.</h2><p>Vous faites la première ligne, comme d&apos;habitude. Il retient chaque clic et chaque valeur.</p></div>
+        <div {...moments(2)}><h2>Il refait.</h2><p>Toutes les autres lignes, sous vos yeux. S&apos;il manque une information, il la met de côté.</p></div>
         <div {...moments(3)}>
-          <div className="signer-tete"><h2>{paraphe ? "C'est signé." : "À vous."}</h2><p>{paraphe ? "Ce paraphe vous suivra dans l'atelier." : "Tout s'arrête et vous attend. Signez ici."}</p></div>
+          <div className="signer-tete"><h2>{paraphe ? "C'est signé." : "À vous."}</h2><p>{paraphe ? "Ce paraphe vous suivra dans l'atelier." : "Signez ses limites une fois, ou chaque page. C'est vous qui choisissez."}</p></div>
           <div ref={zone} className={`signer-zone ${plat ? "plat" : ""}`} data-fait={paraphe ? "" : undefined} role="img" aria-label="Zone de signature. Sans souris, utilisez le bouton « Signer pour moi »."
             onPointerDown={debut} onPointerMove={suite} onPointerUp={fin} onPointerCancel={fin}>
             {plat && <svg className="trace vif" viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`} aria-hidden="true">{(paraphe ?? traits.map(versChemin)).map((d, i) => <path key={i} d={d} />)}</svg>}
@@ -91,7 +91,7 @@ export default function Film() {
         <div {...moments(4)}><h2>Tout se prouve.</h2><p>Chaque accord est daté et scellé. Un seul caractère modifié se voit.</p></div>
         <div {...moments(5)}>
           <div className="fin-carte"><h2>La ville était un formulaire. La route, votre signature.</h2>
-          <div className="actions"><Link className="bouton" href="/atelier">Lui confier un vrai dossier</Link></div></div>
+          <div className="actions"><Link className="bouton" href="/montrer">Lui montrer une tâche</Link></div></div>
         </div>
         <nav className="etapes-film" aria-label="Moments du film">
           <i aria-hidden="true" />
