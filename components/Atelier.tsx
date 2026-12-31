@@ -2,22 +2,26 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { EXEMPLES, schemaReponse } from "@/lib/assistant";
+import { EXEMPLES, type Reponse, schemaReponse } from "@/lib/assistant";
 import { repondreLocalement } from "@/lib/assistant-local";
-import { DESTINATIONS, SOURCES, source } from "@/lib/catalogue";
+import { DESTINATIONS, SOURCES, destination } from "@/lib/catalogue";
 import { versCsv } from "@/lib/csv";
+import { type Tableau } from "@/lib/fichier";
 import { type Bilan, type Decision, type DemandeSignature, type EtatLigne, type Resultat, executer } from "@/lib/moteur";
+import { versN8n } from "@/lib/n8n";
 import { PilotePage } from "@/lib/pilote-page";
-import { type IdEtape, type Recette, etapes, insecable } from "@/lib/recette";
+import { type IdEtape, type Recette, etapes, insecable, sourceDe } from "@/lib/recette";
+import { preparerLivrable, telecharger } from "@/lib/sorties";
+import Fichier from "./Fichier";
 import Signature from "./Signature";
 
-type Message = { id: number; de: "vous" | "paraphe"; texte: string }
+type Message = { id: number; de: "vous" | "paraphe"; texte: string; /** Vient du tableau de l'utilisateur : jamais transmis à Claude. */ prive?: boolean }
   | { id: number; de: "accord"; demande: DemandeSignature; decision: Decision };
 type Journal = { heure: string; niveau: string; texte: string };
 type Mode = "local" | "claude";
 
 const ADRESSES: Record<string, string> = Object.fromEntries(
-  [...Object.values(SOURCES), ...Object.values(DESTINATIONS)].map((s) => [s.app, s.adresse]));
+  [...Object.values(SOURCES), ...Object.values(DESTINATIONS), { app: "fichier", adresse: "votre-tableau" }].map((s) => [s.app, s.adresse]));
 const ETATS: Record<EtatLigne, string> = {
   faite: "Faite", deja: "Déjà présente", passee: "Passée", incomplete: "Incomplète", a_verifier: "À vérifier", echec: "Échec",
 };
@@ -46,13 +50,14 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
   const [app, setApp] = useState("fournisseurs");
   const [relooke, setRelooke] = useState(false);
   const [rapide, setRapide] = useState(false);
+  const [apporter, setApporter] = useState(false);
   const cadre = useRef<HTMLIFrameElement>(null);
   const fil = useRef<HTMLDivElement>(null);
   const arret = useRef<AbortController | null>(null);
   const trancher = useRef<((d: Decision) => void) | null>(null);
   const rapideRef = useRef(false);
 
-  const dire = useCallback((de: "vous" | "paraphe", t: string) => setMessages((m) => [...m, { id: suivant++, de, texte: t }]), []);
+  const dire = useCallback((de: "vous" | "paraphe", t: string, prive = false) => setMessages((m) => [...m, { id: suivant++, de, texte: t, prive }]), []);
   const montrer = useCallback((a: string) => {
     setApp(a);
     if (cadre.current) cadre.current.src = `/bac/index.html?app=${a}&n=${suivant++}`;
@@ -72,20 +77,22 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
     if (a) setApp(a);
   };
 
-  const envoyer = async (t: string) => {
+  const envoyer = async (t: string, neuf = false) => {
     const propre = t.trim().slice(0, 600);
     if (!propre || reflechit) return;
     setTexte("");
-    dire("vous", propre);
+    const prive = !neuf && recette?.source === "fichier";
+    dire("vous", propre, prive);
     setReflechit(true);
-    const ctx = { recette, bilan: bilan && { etat: bilan.etat, message: bilan.message, resultats: bilan.resultats } };
-    let rep: z.infer<typeof schemaApi>;
+    const ctx = neuf ? { recette: null, bilan: null } : { recette, bilan: bilan && { etat: bilan.etat, message: bilan.message, resultats: bilan.resultats } };
+    let rep: Reponse & { mode: Mode; raison: string | null };
     try {
+      if (prive) throw new Error("Le tableau de l'utilisateur reste ici : l'assistant local répond.");
       const res = await fetch("/api/assistant", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(42_000),
         body: JSON.stringify({
           message: propre, ...ctx,
-          historique: messages.flatMap((m) => (m.de === "accord" ? [] : [{ de: m.de, texte: m.texte.slice(0, 3000) }])).slice(-12),
+          historique: messages.flatMap((m) => (m.de === "accord" || m.prive ? [] : [{ de: m.de, texte: m.texte.slice(0, 3000) }])).slice(-12),
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
@@ -100,11 +107,11 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
       dire("paraphe", "Un plan est en cours. Arrêtez-le ou laissez-le finir, puis redemandez-moi ce changement.");
       return;
     }
-    dire("paraphe", rep.reponse);
+    dire("paraphe", rep.reponse, prive);
     if (rep.recette) {
       setRecette(rep.recette);
       setBilan(null); setResultats([]); setJournal([]); setEtape(null);
-      montrer(source(rep.recette.source).app);
+      montrer(sourceDe(rep.recette).app);
     }
   };
 
@@ -137,7 +144,7 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
     arret.current = null;
     setEnCours(false); setEtape(null); setBilan(fini);
     const suite = fini.resultats.some((r) => r.etat === "incomplete") ? " Demandez-moi pourquoi une ligne est incomplète." : "";
-    dire("paraphe", `${fini.etat === "termine" ? "C'est fini. " : ""}${fini.message}${suite}`);
+    dire("paraphe", `${fini.etat === "termine" ? "C'est fini. " : ""}${fini.message}${suite}`, recette.source === "fichier");
   };
 
   const arreter = () => { arret.current?.abort(); trancher.current?.("arreter"); };
@@ -153,10 +160,7 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
   };
   const exporter = () => {
     const lignes = [["Heure", "Niveau", "Événement"], ...journal.map((j) => [j.heure, j.niveau, j.texte])];
-    const url = URL.createObjectURL(new Blob([versCsv(lignes)], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = "journal-paraphe.csv"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    telecharger({ nom: "journal-paraphe.csv", type: "text/csv;charset=utf-8", contenu: versCsv(lignes) });
   };
 
   const plan = recette ? etapes(recette) : [];
@@ -164,9 +168,25 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
 
   const fait = bilan?.etat === "termine";
   const choisir = (demandeExemple: string) => {
-    void envoyer(demandeExemple);
+    setApporter(false);
+    void envoyer(demandeExemple, true);
     document.getElementById("poste")?.scrollIntoView({ block: "start" });
   };
+  const adopter = (t: Tableau, r: Recette) => {
+    try {
+      sessionStorage.setItem("paraphe.fichier", JSON.stringify({
+        colonnes: t.source.colonnes.map((c) => c.libelle), lignes: t.lignes.map((l) => t.source.colonnes.map((c) => l[c.id])),
+      }));
+      sessionStorage.removeItem(`paraphe.bac.${destination(r.destination).app}`);
+    } catch { return "Le navigateur refuse de garder ce tableau. Essayez avec moins de lignes, ou hors navigation privée."; }
+    setApporter(false); setRecette(r); setBilan(null); setResultats([]); setJournal([]); setEtape(null); setNote(null); setMode("local");
+    dire("paraphe", `J'ai votre tableau : ${t.lignes.length} lignes. Lisez-le à côté, ajoutez une condition si vous voulez (« seulement plus de 500 € »), puis lancez le plan. Aucun message ne part d'ici : à la fin, vous récupérez les fichiers à utiliser dans vos outils.`, true);
+    montrer("fichier");
+    document.getElementById("poste")?.scrollIntoView({ block: "start" });
+    return null;
+  };
+  const livrable = bilan && recette ? preparerLivrable(recette.destination, resultats) : null;
+  const versAutomate = () => recette && telecharger({ nom: "paraphe-n8n.json", type: "application/json", contenu: JSON.stringify(versN8n(recette), null, 2) });
 
   return (
     <section id="atelier" className="atelier" aria-labelledby="titre-atelier">
@@ -177,7 +197,11 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
             <strong>{x.metier}</strong><span>{x.demande}</span>
           </button>
         ))}
+        <button type="button" className="dossier votre" aria-expanded={apporter} aria-controls="apport" onClick={() => setApporter(!apporter)} disabled={reflechit || enCours}>
+          <strong>Votre tableau</strong><span>Collez vos lignes depuis Excel. Elles ne quittent pas cette page.</span>
+        </button>
       </div>
+      <div id="apport">{apporter && <Fichier adopter={adopter} />}</div>
 
       <div className="poste" id="poste">
         <div className="navigateur">
@@ -241,8 +265,12 @@ export default function Atelier({ paraphe }: { paraphe: readonly string[] | null
 
       {bilan && (
         <div className="releve">
-          <div className="ligne-titre"><h3>Relevé</h3><button type="button" onClick={exporter}>Télécharger le journal (CSV)</button></div>
+          <div className="ligne-titre"><h3>Relevé</h3><button type="button" className="lien" onClick={exporter}>Télécharger le journal (CSV)</button></div>
           <p>{insecable(bilan.message)}</p>
+          <div className="emporter">
+            {livrable && <div><button type="button" className="encre" onClick={() => telecharger(livrable)}>{livrable.bouton}</button><p>{livrable.aide}</p></div>}
+            <div><button type="button" onClick={versAutomate}>Automatiser avec n8n</button><p>Ce même plan en workflow à importer, avec votre accord demandé à chaque ligne. Il reste à y relier votre compte Google.</p></div>
+          </div>
           {resultats.length > 0 && (
             <table>
               <thead><tr><th scope="col">Ligne</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead>

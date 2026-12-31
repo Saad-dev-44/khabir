@@ -41,10 +41,26 @@ h1{font-size:clamp(3.1rem,7.6vw,7.4rem);line-height:.93;letter-spacing:-.035em;m
 @keyframes ecrire{to{stroke-dashoffset:0}}
 
 .atelier{padding:clamp(56px,8vw,110px) clamp(14px,4.5vw,68px) 0}
-.dossiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:30px 0 14px}
+.dossiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:30px 0 14px}
 .dossier{text-align:left;display:flex;flex-direction:column;gap:6px;padding:20px 22px;border-color:var(--bord);background:var(--feutre2);font-weight:400;color:var(--voile)}
 .dossier strong{font:500 1.6rem/1.1 var(--titre);color:var(--clair)}
 .dossier:hover:not(:disabled){border-color:var(--lampe);background:#173d32}
+.dossier.votre{background:var(--papier);border-color:var(--papier);color:var(--gris)}.dossier.votre strong{color:var(--noir)}
+.dossier.votre:hover:not(:disabled){background:#fff}
+.apport{background:var(--papier);color:var(--noir);padding:clamp(20px,3vw,34px);border-radius:3px;margin-bottom:14px}
+.apport h3{font:500 1.9rem/1.1 var(--titre)}.apport h3+p{color:var(--gris);margin:8px 0 18px;max-width:70ch}
+.apport textarea,.apport input[type=text],.apport select{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #858c90;border-radius:4px;padding:10px 12px}
+.apport textarea{display:block;resize:vertical;line-height:1.45}
+.apport-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+.apport-fichier{position:relative;border:1px solid currentColor;border-radius:4px;padding:10px 15px;font-weight:600;line-height:1.25;cursor:pointer}
+.apport-fichier:focus-within{outline:3px solid var(--encre);outline-offset:2px}
+.apport-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:18px}
+.apport-champs label{display:grid;gap:5px;align-content:start;font-weight:600}.apport-champs .large{grid-column:1/-1}
+.apport .apport-champs :is(select,input,textarea){font-weight:400}
+.apport-choix{display:flex;flex-wrap:wrap;gap:6px 22px;border:0;margin:0;padding:0}.apport-choix legend{font-weight:600;padding:0;margin-bottom:6px}
+.apport-choix label{display:flex;align-items:center;gap:9px;min-height:44px}.apport-choix input{width:18px;height:18px;margin:0;accent-color:var(--encre)}
+.apport-aide{color:var(--gris);font-size:.93rem;margin-top:12px;overflow-wrap:anywhere}.erreur-texte{color:#a3192f;font-weight:600;margin-top:12px}
+.emporter{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 34px;margin:20px 0 26px}.emporter p{margin-top:8px;color:var(--gris);font-size:.93rem;max-width:52ch}
 .poste{scroll-margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);height:clamp(580px,88vh,860px);border-radius:6px;overflow:hidden;box-shadow:0 40px 90px rgb(0 0 0/.45)}
 .navigateur{display:flex;flex-direction:column;min-width:0;min-height:0;background:#061611}
 .barre{position:relative;display:flex;gap:12px;align-items:center;padding:10px 14px}
@@ -117,12 +133,15 @@ h1{font-size:clamp(3.1rem,7.6vw,7.4rem);line-height:.93;letter-spacing:-.035em;m
 .regles strong{display:block;font:500 1.7rem/1.15 var(--titre);color:var(--clair);margin-bottom:8px}
 .mention{margin-top:64px;max-width:78ch;color:var(--voile);font-size:.93rem}
 
+@media (max-width:1180px){.dossiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){
   .scene::after{background:linear-gradient(0deg,var(--feutre),transparent 14%),linear-gradient(180deg,rgb(5 18 14/.6),rgb(5 18 14/.72) 14%,rgb(5 18 14/.6) 42%,transparent 70%)}
   .scene-contenu,.gains,.dossiers,.regles ul{grid-template-columns:minmax(0,1fr)}
   .scene-contenu{align-content:center;gap:34px;padding-bottom:60px}
   .scene-texte p{margin:18px 0 22px}
   .feuille,.ticket{max-width:400px;width:100%}
+  .apport-champs{grid-template-columns:minmax(0,1fr)}
+  .apport input[type=text],.apport select,.apport textarea{font-size:16px}
   .poste{display:flex;flex-direction:column-reverse;height:auto}
   .fil{max-height:none;min-height:120px}
   .navigateur iframe{flex:none;height:440px}
@@ -130,3 +149,22 @@ h1{font-size:clamp(3.1rem,7.6vw,7.4rem);line-height:.93;letter-spacing:-.035em;m
   .releve td:last-child,.releve th:last-child{padding-right:0}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+
+.entete nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 26px}.entete nav a{padding:8px 0}
+.cadrage{background:var(--papier);color:var(--noir);min-height:100vh;padding:22px clamp(18px,4.5vw,68px) 90px}
+.cadrage .marque{text-decoration:none}
+.cadrage article{max-width:900px;margin:clamp(40px,7vw,90px) auto 0}
+.cadrage h1{font-size:clamp(2.6rem,6.2vw,5rem);line-height:1;max-width:none}
+.cadrage h2{font-size:clamp(1.8rem,3.2vw,2.6rem);margin:64px 0 20px}
+.cadrage h3{font:500 1.6rem/1.1 var(--titre)}
+.chapeau{font-size:1.2rem;margin-top:24px;max-width:62ch}
+.cadrage dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 44px}
+.cadrage dt{font-weight:600;margin-bottom:4px}
+.semaines{list-style:none}.semaines li{display:grid;grid-template-columns:7.5em 1fr;gap:6px 20px;padding:20px 0;border-top:1px solid var(--trait)}
+.semaines li>p:first-child{color:var(--gris)}.semaines li>p:not(:first-child){grid-column:2}
+.cadrage .defile{overflow-x:auto}.cadrage table{width:100%;border-collapse:collapse}
+.cadrage th,.cadrage td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--trait)}.cadrage tbody th{font-weight:600;width:30%}
+.cadrage ul{padding-left:1.2em;display:grid;gap:8px}.cadrage article>p:not(.chapeau){max-width:68ch}
+.retour{margin-top:34px}.retour a{display:inline-block;background:var(--encre);color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:4px}
+@media (max-width:600px){.semaines li{grid-template-columns:1fr}.semaines li>p:not(:first-child){grid-column:1}.cadrage dl{grid-template-columns:1fr}}
+@media print{body,html{background:#fff}.cadrage{padding:0}.cadrage article{margin-top:20px}.retour,.cadrage header{display:none}.semaines li,.cadrage tr{break-inside:avoid}}

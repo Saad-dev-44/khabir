@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Scene, lancerScene } from "@/lib/scene-papiers";
 import Atelier from "./Atelier";
@@ -22,7 +23,7 @@ export default function Experience() {
     <>
       <section className="scene">
         <canvas ref={toile} aria-hidden="true" />
-        <header className="entete"><span className="marque">Paraphe</span><a href="#gains">Calculer le gain</a></header>
+        <header className="entete"><span className="marque">Paraphe</span><nav aria-label="Pages"><Link href="/dossier">Dossier de projet</Link><a href="#gains">Calculer le gain</a></nav></header>
         <div className="scene-contenu">
           <div className="scene-texte">
             <h1>Il fait le travail. Vous signez.</h1>

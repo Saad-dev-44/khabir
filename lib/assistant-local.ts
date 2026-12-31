@@ -1,6 +1,6 @@
 import type { Contexte, Reponse } from "./assistant";
-import { type IdDestination, type IdSource, destination, source } from "./catalogue";
-import { type Filtre, type Recette, decrireFiltre, etapes, verifierRecette } from "./recette";
+import { type IdDestination, type IdSource, type Source, SOURCES, destination } from "./catalogue";
+import { type Filtre, type Recette, decrireFiltre, etapes, sourceDe, verifierRecette } from "./recette";
 import { lireNombre, normaliser } from "./texte";
 
 /**
@@ -57,8 +57,7 @@ const MODELES: Record<IdSource, Partial<Record<IdDestination, Modele>>> = {
 };
 
 /** Conditions lues dans la phrase. « restes » : ce qui ressemble à une condition mais n'a pas été compris. */
-export function lireConditions(texte: string, idSource: IdSource): Filtre[] {
-  const src = source(idSource);
+export function lireConditions(texte: string, src: Source): Filtre[] {
   const n = normaliser(texte.replace(/(\d)[\s\u00a0\u202f.](?=\d{3}(?!\d))/g, "$1").replace(/(\d),(\d)/g, "$1.$2").replace(/€/g, " euros "));
   const filtres: Filtre[] = [];
   const nombre = "(\\d+(?:\\.\\d+)?)\\s*(k)?\\s*(euros?|eur|jours?|j|ans?|annees?)?\\b";
@@ -66,24 +65,25 @@ export function lireConditions(texte: string, idSource: IdSource): Filtre[] {
     for (const m of n.matchAll(new RegExp(`\\b(?:${mots})\\s+(?:de\\s+|a\\s+)?${nombre}`, "g"))) {
       const unite = m[3] ?? "";
       const id = /^j/.test(unite) ? "jours" : /^an/.test(unite) ? "experience" : "montant";
-      const col = src.colonnes.find((x) => x.id === id) ?? (unite ? undefined : src.colonnes.find((x) => x.type === "nombre"));
+      const libelles = { montant: /montant|total|prix|solde|ttc|ht\b/, jours: /jour|retard|delai/, experience: /experience|annee/ }[id]!;
+      const col = src.colonnes.find((x) => x.id === id) ?? src.colonnes.find((x) => x.type === "nombre" && libelles.test(normaliser(x.libelle))) ?? (unite ? undefined : src.colonnes.find((x) => x.type === "nombre"));
       if (col) filtres.push(f(col.id, operateur, String(Number(m[1]) * (m[2] ? 1000 : 1)).replace(".", ",")));
     }
   };
   cherche("plus|au moins|depuis(?! plus| au moins)|superieure?s? a|a partir|des|minimum", "au_moins");
   cherche("moins(?<!au moins)|au plus|inferieure?s? a|jusqu a|maximum", "au_plus");
 
-  const statut = src.colonnes.find((x) => x.id === "statut");
-  for (const v of statut?.valeurs ?? []) {
-    const racine = normaliser(v).replace(/(ee|e)$/, "");
+  const parValeurs = src.colonnes.filter((x) => x.valeurs);
+  for (const { id, v } of parValeurs.flatMap((x) => x.valeurs!.map((v) => ({ id: x.id, v })))) {
+    const racine = normaliser(v).replace(/\./g, "\\.").replace(/(ee|e)$/, "");
     const motif = new RegExp(`\\b(pas |non |sauf |hors )?(?:les |la |le |en |des )*${racine}(?:e|es|s|ee|ees)?\\b`);
     const m = n.match(motif);
     if (!m || (v === "Envoyé" && !m[1])) continue;
-    filtres.push(f("statut", m[1] ? "different" : "egal", v));
+    filtres.push(f(id, m[1] ? "different" : "egal", v));
   }
   // « sauf Garage Mistral » : exclut un nom ; on garde l'écriture de l'utilisateur.
   const exclu = texte.match(/\b(?:sauf|excepté|hormis|à part)\s+(?:les?\s+|la\s+|l')?([^,.;!?]+)/i)?.[1]?.trim();
-  if (exclu && !statut?.valeurs?.some((v) => normaliser(exclu).includes(normaliser(v))) && lireNombre(exclu) === null) {
+  if (exclu && !parValeurs.some((x) => x.valeurs!.some((v) => normaliser(exclu).includes(normaliser(v)))) && lireNombre(exclu) === null) {
     filtres.push(f(src.nomLigne === "numero" ? "fournisseur" : src.nomLigne, "different", exclu));
   }
   return filtres;
@@ -101,7 +101,7 @@ const AIDE = "Je lis les factures, les devis ou les candidatures, puis je rempli
   + "Par exemple : « Relance par mail les devis sans réponse depuis plus de 10 jours ».";
 
 function presenter(r: Recette): string {
-  const s = source(r.source);
+  const s = sourceDe(r);
   const cond = r.filtres.map((x) => decrireFiltre(x, s.colonnes));
   return `Voici ce que j'ai compris : je prends ${s.nom}${cond.length ? `, et je garde une ligne si ${cond.join(" et si ")}` : ", toutes sans exception"}. `
     + `Pour chacune, je remplis ${destination(r.destination).nom} et j'attends votre accord. Si c'est bon, lancez le plan.`;
@@ -145,11 +145,14 @@ export function repondreLocalement(message: string, ctx: Contexte): Reponse {
   }
 
   // Modification du plan affiché : une condition, sans parler d'une autre source.
-  if (ctx.recette && (!idSource || idSource === ctx.recette.source) && (!idDestination || idDestination === ctx.recette.destination)) {
-    const ajouts = lireConditions(message, ctx.recette.source);
+  if (ctx.recette && (ctx.recette.source === "fichier" || ((!idSource || idSource === ctx.recette.source) && (!idDestination || idDestination === ctx.recette.destination)))) {
+    const ajouts = lireConditions(message, sourceDe(ctx.recette));
     if (ajouts.length) {
       const recette = { ...ctx.recette, filtres: fusionner(ctx.recette.filtres, ajouts) };
       if (!verifierRecette(recette).length) return { reponse: `Plan modifié. ${presenter(recette)}`, recette };
+    }
+    if (ctx.recette.source === "fichier") {
+      return dire("Sur votre tableau, je sais ajouter une condition : « seulement plus de 100 € », « sauf » suivi d'un nom, ou une valeur d'une colonne. Pour changer le message, rouvrez « Votre tableau ».");
     }
     if (!idSource) return dire(`Je n'ai pas compris ce changement. Essayez « seulement plus de 1 000 € » ou « sauf » suivi d'un nom. ${AIDE}`);
   }
@@ -157,10 +160,10 @@ export function repondreLocalement(message: string, ctx: Contexte): Reponse {
   if (!idSource) return dire(`Je n'ai pas reconnu quoi lire. ${AIDE}`);
   const cible = idDestination ?? PAR_DEFAUT[idSource];
   const modele = MODELES[idSource][cible];
-  if (!modele) return dire(`Je ne sais pas encore relier ${source(idSource).nom} à ${destination(cible).nom}. ${AIDE}`);
+  if (!modele) return dire(`Je ne sais pas encore relier ${SOURCES[idSource].nom} à ${destination(cible).nom}. ${AIDE}`);
   const recette: Recette = {
     titre: modele.titre, source: idSource, destination: cible, champs: modele.champs,
-    filtres: fusionner(modele.filtres, lireConditions(message, idSource)),
+    filtres: fusionner(modele.filtres, lireConditions(message, SOURCES[idSource])),
   };
   const erreurs = verifierRecette(recette);
   if (erreurs.length) return dire(`Je n'ai pas pu préparer ce plan. ${erreurs.join(" ")}`);

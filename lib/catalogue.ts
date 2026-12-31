@@ -7,7 +7,8 @@ export type TypeColonne = "texte" | "nombre";
 
 export interface Colonne { id: string; libelle: string; type: TypeColonne; valeurs?: readonly string[] }
 export interface Cible { selecteur: string; libelle: string }
-export interface Champ extends Cible { id: string; long?: boolean }
+/** « format » : la valeur est vérifiée avant de demander une signature. */
+export interface Champ extends Cible { id: string; long?: boolean; format?: "email" | "date" | "heure" }
 
 export interface Source {
   id: string; app: string; nom: string; site: string; adresse: string;
@@ -79,7 +80,7 @@ export const DESTINATIONS = {
   messagerie: {
     id: "messagerie", app: "messagerie", nom: "la messagerie", site: "Messagerie", adresse: "messagerie.example",
     champs: [
-      { id: "destinataire", selecteur: "#message-destinataire", libelle: "Destinataire" },
+      { id: "destinataire", selecteur: "#message-destinataire", libelle: "Destinataire", format: "email" },
       { id: "objet", selecteur: "#message-objet", libelle: "Objet du message" },
       { id: "texte", selecteur: "#message-texte", libelle: "Texte du message", long: true },
     ],
@@ -90,8 +91,8 @@ export const DESTINATIONS = {
     id: "agenda", app: "agenda", nom: "l'agenda", site: "Agenda", adresse: "agenda.example",
     champs: [
       { id: "personne", selecteur: "#rdv-personne", libelle: "Personne reçue" },
-      { id: "date", selecteur: "#rdv-date", libelle: "Date du rendez-vous" },
-      { id: "heure", selecteur: "#rdv-heure", libelle: "Heure de début" },
+      { id: "date", selecteur: "#rdv-date", libelle: "Date du rendez-vous", format: "date" },
+      { id: "heure", selecteur: "#rdv-heure", libelle: "Heure de début", format: "heure" },
       { id: "objet", selecteur: "#rdv-objet", libelle: "Objet du rendez-vous" },
     ],
     bouton: { selecteur: "#rdv-creer", libelle: "Créer le rendez-vous" },
@@ -102,5 +103,4 @@ export const DESTINATIONS = {
 export type IdSource = keyof typeof SOURCES;
 export type IdDestination = keyof typeof DESTINATIONS;
 
-export const source = (id: IdSource): Source => SOURCES[id];
 export const destination = (id: IdDestination): Destination => DESTINATIONS[id];

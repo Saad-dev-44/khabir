@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Experience from "@/components/Experience";
 import Gains from "@/components/Gains";
 
@@ -15,7 +16,7 @@ export default function Page() {
             <li><strong>Inventer.</strong> S&apos;il manque une date ou une adresse, la ligne est mise de côté et il vous dit pourquoi.</li>
             <li><strong>Insister.</strong> Si un bouton n&apos;est pas reconnu avec certitude, il ne clique pas. Après un clic douteux, il vous demande de vérifier.</li>
           </ul>
-          <p className="mention">Ceci est une démonstration. Les six sites, les sociétés, les personnes et les montants sont inventés, et rien n&apos;est envoyé pour de vrai. Pour travailler dans vos propres logiciels, il faut encore décrire chaque site et relier un navigateur à vos comptes.</p>
+          <p className="mention">Ceci est une démonstration. Les six sites et leurs données sont inventés, et aucun message ne part d&apos;ici. Votre tableau, lui, est réel : vous repartez avec de vrais brouillons, un vrai agenda ou de vraies écritures. Pour travailler directement dans vos logiciels, il faut décrire chaque site et relier vos comptes. <Link href="/dossier">Lire le dossier de projet</Link></p>
         </section>
       </main>
     </>

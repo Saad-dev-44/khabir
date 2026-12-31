@@ -14,6 +14,9 @@
     candidatures: { site: "Recrutement", titre: L("Candidatures", "Vos candidatures"), id: "tableau-candidatures", lignes: DONNEES.candidatures,
       colonnes: [["Candidat", "Nom candidat"], ["Poste", "Poste visé"], ["E-mail", "Adresse e-mail"], ["Années d'expérience", "Années expérience"], ["Date proposée", "Date de RDV proposée"], ["Heure proposée", "Heure de RDV proposée"], ["Statut", "Statut actuel"]] },
   };
+  // Le tableau apporté par l'utilisateur : gardé dans cet onglet, jamais envoyé.
+  const perso = lire("paraphe.fichier", null);
+  if (perso) LISTES.fichier = { site: "Votre tableau", titre: "Votre tableau", id: "tableau-fichier", lignes: perso.lignes, colonnes: perso.colonnes.map((c) => [c, c]) };
   const FORMULAIRES = {
     compta: { site: "Comptabilité", titre: L("Nouvelle écriture", "Saisir une pièce"), id: "tableau-ecritures", liste: "Écritures enregistrées", vide: "Aucune écriture pour l'instant.",
       bouton: ["ecriture-enregistrer", "Enregistrer l'écriture", "Enregistrer la nouvelle écriture"], autre: "Garder en brouillon", ok: "Écriture enregistrée.",

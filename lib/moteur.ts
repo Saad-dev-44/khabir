@@ -1,5 +1,5 @@
-import { type Champ, type Cible, type Destination, type Source, destination, source } from "./catalogue";
-import { type IdEtape, type Ligne, type Recette, garder, remplir, verifierRecette } from "./recette";
+import { type Champ, type Cible, type Destination, type Source, destination } from "./catalogue";
+import { type IdEtape, type Ligne, type Recette, defaut, garder, remplir, sourceDe, verifierRecette } from "./recette";
 
 /** Accès au navigateur. Le moteur ne connaît que cette interface : on peut la brancher sur un autre navigateur. */
 export interface Pilote {
@@ -16,7 +16,7 @@ export interface Pilote {
 export interface Retrouve { attendu: string; trouve: string }
 
 export type EtatLigne = "faite" | "deja" | "passee" | "incomplete" | "a_verifier" | "echec";
-export interface Resultat { nom: string; etat: EtatLigne; detail: string }
+export interface Resultat { nom: string; etat: EtatLigne; detail: string; /** Ce qui a été signé, pour les lignes faites. */ contenu?: Ligne }
 
 export interface DemandeSignature {
   nom: string; rang: number; total: number; action: string; bouton: string;
@@ -56,7 +56,7 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
   const erreurs = verifierRecette(recette);
   if (erreurs.length) return bilan("echec", erreurs.join(" "));
 
-  const src = source(recette.source);
+  const src = sourceDe(recette);
   const dst = destination(recette.destination);
   const p = o.pilote;
   const stop = () => { if (o.signal?.aborted) throw new Arret(); };
@@ -99,6 +99,12 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
       if (manquants.length) {
         const noms = manquants.map((m) => src.colonnes.find((c) => c.id === m)?.libelle ?? m).join(", ");
         ajouter({ nom, etat: "incomplete", detail: `information manquante (${noms}). Rien n'a été envoyé.` });
+        continue;
+      }
+
+      const faux = valeurs.map((v) => ({ v, d: defaut(v.champ, v.texte.trim()) })).find((x) => x.d);
+      if (faux) {
+        ajouter({ nom, etat: "incomplete", detail: `${faux.d} (« ${faux.v.texte.slice(0, 80)} »). Rien n'a été envoyé.` });
         continue;
       }
 
@@ -151,7 +157,7 @@ export async function executer(recette: Recette, o: Options): Promise<Bilan> {
         let vue = await dejaPresente(p, dst, attendues);
         while (!vue && Date.now() < fin) { await pause(100); vue = await dejaPresente(p, dst, attendues); }
         ajouter(vue
-          ? { nom, etat: "faite", detail: `fait et retrouvé dans ${dst.nom}.` }
+          ? { nom, etat: "faite", detail: `fait et retrouvé dans ${dst.nom}.`, contenu: Object.fromEntries(attendues.map((v) => [v.champ.id, v.texte])) }
           : { nom, etat: "a_verifier", detail: `j'ai cliqué, mais je ne retrouve pas la ligne dans ${dst.nom}. À vérifier avant de recommencer.` });
       } catch (e) {
         if (e instanceof Arret && !clique) throw e;

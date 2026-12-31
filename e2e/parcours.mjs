@@ -1,7 +1,7 @@
 // Parcours complets dans un vrai Chromium. Avant : npm run build. Lance ses propres serveurs, puis les arrête.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
 
@@ -62,6 +62,47 @@ const fini = (p) => p.getByRole("button", { name: "Relancer le plan" }).waitFor(
 const photo = (p, nom, o = {}) => p.screenshot({ path: `${captures}${nom}.png`, ...o });
 
 const tests = {
+  async "mon tableau : lire, affiner, signer, repartir avec de vrais fichiers"() {
+    const p = await ouvrir();
+    const appels = [];
+    p.on("request", (r) => r.method() === "POST" && appels.push(r.url()));
+    await p.getByRole("button", { name: /^Votre tableau/ }).click();
+    await p.locator("#collage").fill("juste une phrase");
+    await p.getByRole("button", { name: "Lire ce tableau" }).click();
+    await p.locator(".erreur-texte").waitFor();
+    await p.locator("input[type=file]").setInputFiles({ name: "clients.csv", mimeType: "text/csv", buffer: Buffer.from("Client;E-mail;Montant;\xc9tat\nZo\xe9;zoe@z.example;900,00;D\xfb\nL\xe9o;leo@l.example;100,00;D\xfb\nIda;ida-sans-adresse;800,00;D\xfb\n<b>Ugo</b>;ugo@u.example;700,00;R\xe9gl\xe9", "latin1") });
+    await p.getByText("4 lignes et 4 colonnes lues").waitFor();
+    await photo(p, "7-tableau", { fullPage: true });
+    await p.getByRole("button", { name: "Préparer le plan" }).click();
+    await p.getByLabel("Votre message").fill("seulement plus de 500 €");
+    await p.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await p.getByText(/Plan modifié/).waitFor();
+    await p.getByLabel("Aller vite").check();
+    await p.getByRole("button", { name: "Lancer le plan" }).click();
+    await p.getByRole("button", { name: /Signer aussi/ }).click();
+    await fini(p);
+    assert.deepEqual(await etats(p), ["Faite", "Incomplète", "Faite"]);
+    await photo(p, "8-releve", { fullPage: true });
+    const prendre = async (nom) => { const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: nom }).click()]); const c = `${captures}${f.suggestedFilename()}`; await f.saveAs(c); return c; };
+    const zip = await prendre(/Brouillons/);
+    const noms = execFileSync("python3", ["-I", "-c", "import sys,zipfile,email,email.policy\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\nfor n in z.namelist():\n m=email.message_from_bytes(z.read(n),policy=email.policy.default);print(m['to'],'|',m['subject'],'|',len(m.get_content())>40)", zip], { encoding: "utf8" });
+    assert.equal(noms, "zoe@z.example | Votre dossier : Zoé | True\nugo@u.example | Votre dossier : <b>Ugo</b> | True\n");
+    const w = JSON.parse(readFileSync(await prendre(/n8n/), "utf8"));
+    assert.equal(w.nodes.length, 9);
+    assert.ok(!JSON.stringify(w).includes("zoe@"), "aucune ligne du tableau dans le workflow");
+    assert.deepEqual(appels, [], "rien n'est envoyé au serveur");
+    await p.getByRole("button", { name: /^Comptabilité/ }).click();
+    await p.getByText(/je prends les factures/).waitFor();
+    assert.ok(appels.length === 1);
+  },
+  async "le dossier de projet"() {
+    const p = await ouvrir();
+    await p.getByRole("link", { name: "Dossier de projet", exact: true }).click();
+    await p.getByRole("heading", { level: 1, name: /De la démonstration/ }).waitFor();
+    await photo(p, "9-dossier", { fullPage: true });
+    await p.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "pas de débordement");
+  },
   async "comptabilité, puis relance sans doublon"() {
     const p = await ouvrir();
     await p.waitForTimeout(600);
@@ -82,7 +123,7 @@ const tests = {
     assert.equal(await p.locator(".bon.signe .trace path").first().getAttribute("d"), await p.locator(".feuille .trace path").first().getAttribute("d"), "c'est le paraphe du visiteur");
     assert.equal(await site(p).locator("#tableau-ecritures tbody tr").count(), 3);
     await photo(p, "3-resultat", { fullPage: true });
-    const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /CSV/ }).click()]);
+    const [f] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Télécharger le journal (CSV)" }).click()]);
     assert.equal(f.suggestedFilename(), "journal-paraphe.csv");
     await p.getByRole("button", { name: "Relancer le plan" }).click();
     await p.getByRole("button", { name: "Arrêter" }).waitFor();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXEMPLES } from "@/lib/assistant";
 import { fusionner, lireConditions, repondreLocalement } from "@/lib/assistant-local";
-import { DESTINATIONS } from "@/lib/catalogue";
+import { DESTINATIONS, SOURCES } from "@/lib/catalogue";
 import { versCsv } from "@/lib/csv";
 import { calculerGains } from "@/lib/gains";
 import { prendre } from "@/lib/quota";
@@ -71,14 +71,14 @@ describe("recette", () => {
 
 describe("assistant local", () => {
   it("lit les conditions", () => {
-    expect(lireConditions("factures de plus de 1 000 €", "factures")).toEqual([{ colonne: "montant", operateur: "au_moins", valeur: "1000" }]);
-    expect(lireConditions("factures de moins de 1 500,50 €", "factures")).toEqual([{ colonne: "montant", operateur: "au_plus", valeur: "1500,5" }]);
-    expect(lireConditions("depuis plus de 10 jours", "devis")).toEqual([{ colonne: "jours", operateur: "au_moins", valeur: "10" }]);
-    expect(lireConditions("depuis 15 jours", "devis")).toEqual([{ colonne: "jours", operateur: "au_moins", valeur: "15" }]);
-    expect(lireConditions("au moins 3 ans d'expérience", "candidatures")).toEqual([{ colonne: "experience", operateur: "au_moins", valeur: "3" }]);
-    expect(lireConditions("les factures payées", "factures")).toEqual([{ colonne: "statut", operateur: "egal", valeur: "Payée" }]);
-    expect(lireConditions("sauf Garage Mistral", "devis")).toEqual([{ colonne: "client", operateur: "different", valeur: "Garage Mistral" }]);
-    expect(lireConditions("les devis", "devis")).toEqual([]);
+    expect(lireConditions("factures de plus de 1 000 €", SOURCES.factures)).toEqual([{ colonne: "montant", operateur: "au_moins", valeur: "1000" }]);
+    expect(lireConditions("factures de moins de 1 500,50 €", SOURCES.factures)).toEqual([{ colonne: "montant", operateur: "au_plus", valeur: "1500,5" }]);
+    expect(lireConditions("depuis plus de 10 jours", SOURCES.devis)).toEqual([{ colonne: "jours", operateur: "au_moins", valeur: "10" }]);
+    expect(lireConditions("depuis 15 jours", SOURCES.devis)).toEqual([{ colonne: "jours", operateur: "au_moins", valeur: "15" }]);
+    expect(lireConditions("au moins 3 ans d'expérience", SOURCES.candidatures)).toEqual([{ colonne: "experience", operateur: "au_moins", valeur: "3" }]);
+    expect(lireConditions("les factures payées", SOURCES.factures)).toEqual([{ colonne: "statut", operateur: "egal", valeur: "Payée" }]);
+    expect(lireConditions("sauf Garage Mistral", SOURCES.devis)).toEqual([{ colonne: "client", operateur: "different", valeur: "Garage Mistral" }]);
+    expect(lireConditions("les devis", SOURCES.devis)).toEqual([]);
   });
   it("modifie le plan en gardant les autres conditions", () => {
     const r = plan(EXEMPLES[1].demande)!;

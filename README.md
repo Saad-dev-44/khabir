@@ -4,6 +4,18 @@ Il fait le travail, vous signez. Démonstration d'un assistant d'automatisation 
 
 Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 
+
+## Apporter son propre tableau
+
+**Votre tableau** accepte des lignes collées depuis Excel ou un CSV. Elles restent dans l'onglet : aucune requête ne les transporte, et Claude n'est pas appelé dans ce mode. Après signature, on repart avec de vrais fichiers :
+
+- brouillons d'e-mails (`.eml`), rendez-vous (`.ics`) ou écritures (`.csv`), seulement pour les lignes signées ;
+- le même plan en workflow **n8n**, avec un accord demandé à chaque ligne.
+
+Le workflow a été importé et parcouru dans n8n 1.123.113 et 2.50.23 pour la messagerie, avec un nœud de contrôle à la place de Gmail. La création réelle dans Gmail, Google Agenda et Google Sheets reste à essayer avec un compte. Il ne détecte pas les doublons.
+
+La page `/dossier` décrit le passage à un vrai projet : questions, pilote, risques, données personnelles.
+
 ## Lancer
 
 ```bash
@@ -35,6 +47,8 @@ Pour que le chat passe par Claude, copier `.env.example` en `.env.local` et y me
 | `lib/pilote-page.ts` | Lecture, saisie et clics dans la page, éléments renommés |
 | `lib/assistant-local.ts` | Assistant sans IA |
 | `app/api/assistant/route.ts` | Assistant avec Claude, contrôles et repli sur l'assistant local |
+| `lib/fichier.ts`, `lib/sorties.ts` | Lecture du tableau apporté, fichiers livrés |
+| `lib/n8n.ts` | Export du plan vers n8n |
 | `lib/scene-papiers.ts` | Le bureau et les feuilles de l'accueil (WebGL 2, sans bibliothèque) |
 | `components/Paraphe.tsx` | La signature dessinée, gardée dans la page et jamais envoyée |
 | `public/bac/` | Les six sites d'entraînement |
