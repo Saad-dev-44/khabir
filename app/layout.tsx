@@ -9,6 +9,7 @@ import "./styles/atelier.css";
 import "./styles/pages.css";
 import "./styles/carnet.css";
 import "./styles/routines.css";
+import "./styles/navigateur.css";
 
 const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const COLONNES = [
-  ["Automatiser", [["/montrer", "Montrer une tâche"], ["/routines", "Lui laisser la journée"], ["/atelier", "Demander avec des mots"], ["/extension/paraphe-extension.zip", "Télécharger l'extension Chrome"]]],
+  ["Automatiser", [["/montrer", "Montrer une tâche"], ["/navigateur", "Ouvrir un vrai site"], ["/routines", "Lui laisser la journée"], ["/atelier", "Demander avec des mots"], ["/extension/paraphe-extension.zip", "Télécharger l'extension Chrome"]]],
   ["Décider", [["/gains", "Calculer les gains"], ["/verifier", "Vérifier un procès-verbal"], ["/dossier", "Lire le projet"]]],
 ] as const;
 

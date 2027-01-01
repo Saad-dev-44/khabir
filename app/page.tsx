@@ -39,7 +39,7 @@ export default function Page() {
           <li><strong>Inventer.</strong> Quand un mot lui échappe, il refuse et le cite. Sur {NOTE.total} demandes pièges : {NOTE.justes} bonnes réponses, {NOTE.refus} refus de trop, {NOTE.faux || "aucun"} mauvais plan. <Link href="/dossier#examen">Voir les {NOTE.total} demandes</Link></li>
           <li><strong>Insister.</strong> Si un bouton n&apos;est pas reconnu avec certitude, il ne clique pas. Après un clic douteux, il vous demande de vérifier.</li>
         </ul>
-        <p className="mention">Ceci est une démonstration. Les six sites et leurs données sont inventés, et aucun message ne part d&apos;ici. Votre tableau, lui, est réel : vous repartez avec de vrais brouillons, un vrai agenda ou de vraies écritures. Pour travailler dans vos propres logiciels, installez l&apos;extension Chrome et montrez-lui la tâche une fois. <Link href="/dossier">Lire le projet</Link></p>
+        <p className="mention">Ceci est une démonstration. Les six sites et leurs données sont inventés, et aucun message ne part d&apos;ici. Votre tableau, lui, est réel : vous repartez avec de vrais brouillons, un vrai agenda ou de vraies écritures. Pour travailler dans vos propres logiciels, <Link href="/navigateur">ouvrez-les dans le Navigateur</Link> ou installez l&apos;extension Chrome, et montrez-lui la tâche une fois. <Link href="/dossier">Lire le projet</Link></p>
       </section>
       </div>
     </main>

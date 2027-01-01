@@ -6,10 +6,10 @@ import { note } from "../texte";
  */
 export type Genre = "champ" | "liste" | "case" | "bouton" | "lien" | "autre";
 /** Plusieurs façons de reconnaître un élément : si le site en change une, les autres suffisent souvent. */
-export interface Repere { genre: Genre; libelle: string; id: string; nom: string; chemin: string; rang: number; /** Texte de la ligne de tableau qui le contient. */ ligne: string }
-export interface Geste { type: "ecrire" | "choisir" | "cocher" | "cliquer" | "entree" | "secret"; repere: Repere; valeur: string; /** Date machine : le champ veut 2027-01-31. */ iso?: boolean; valide?: boolean; page: string }
+export interface Repere { genre: Genre; libelle: string; id: string; nom: string; chemin: string; rang: number; /** Texte de la ligne de tableau qui le contient. */ ligne: string; /** Combien d'éléments de la page portaient ce nom. */ parmi?: number }
+export interface Geste { type: "ecrire" | "choisir" | "cocher" | "cliquer" | "entree" | "secret" | /** Se rendre à l'adresse donnée dans « valeur ». */ "aller"; repere: Repere; valeur: string; /** Date machine : le champ veut 2027-01-31. */ iso?: boolean; /** Le champ n'accepte que 1200.5. */ nombre?: boolean; valide?: boolean; page: string }
 export interface TableauLu { titre: string; colonnes: string[]; lignes: string[][] }
-export interface Fait { libelle: string; retrouve: string | null }
+export interface Fait { libelle: string; retrouve: string | null; /** Où cliquer, quand on a seulement visé. « libre » : rien ne le recouvre. */ centre?: { x: number; y: number; libre: boolean } }
 
 const net = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim();
 const FIXE = (t: string) => (t && t.length < 80 && !/\d{4,}|[0-9a-f]{8,}|^:|:r|«|_r_/i.test(t) ? t : "");
@@ -66,7 +66,7 @@ const candidats = (doc: Document, g: Genre) => tous(doc, g === "champ" ? "input,
 function decrire(el: HTMLElement): Repere {
   const genre = genreDe(el), libelle = libelleDe(el);
   const pareils = candidats(el.ownerDocument, genre).filter((x) => libelleDe(x) === libelle);
-  return { genre, libelle, id: FIXE(el.id), nom: FIXE(el.getAttribute("name") ?? ""), chemin: cheminDe(el), rang: Math.max(0, pareils.indexOf(el)), ligne: ligneDe(el) };
+  return { genre, libelle, id: FIXE(el.id), nom: FIXE(el.getAttribute("name") ?? ""), chemin: cheminDe(el), rang: Math.max(0, pareils.indexOf(el)), ligne: ligneDe(el), parmi: pareils.length };
 }
 
 /** Retrouve l'élément. Si deux se valent, on s'arrête : un clic au mauvais endroit coûte plus cher qu'une question. */
@@ -99,7 +99,7 @@ function trouver(doc: Document, r: Repere): { el: HTMLElement; retrouve: string 
   return { el: choisi.el, retrouve: choisi.l !== r.libelle && r.libelle ? choisi.l : null };
 }
 
-export interface Ecoute { arreter(): void; /** Écrit une valeur dans le dernier champ touché, comme si on l'avait tapée. */ poser(v: string): boolean }
+export interface Ecoute { arreter(): void; /** Écrit une valeur dans le dernier champ touché, comme si on l'avait tapée. */ poser(v: string): boolean; /** Choisit dans une liste à la place de la personne, quand elle ne peut pas l'ouvrir elle-même. */ choisir(el: HTMLSelectElement, rang: number): void }
 /** Écoute les gestes. « simule » : accepte aussi les gestes du robot, pour la démonstration. */
 export function enregistrer(doc: Document, recevoir: (g: Geste, lignes: string[]) => void, simule = false): Ecoute {
   const vrai = (e: Event) => (e.isTrusted || simule) && !(e.composedPath()[0] as Element)?.closest?.(`[${MARQUE}]`);
@@ -115,7 +115,7 @@ export function enregistrer(doc: Document, recevoir: (g: Geste, lignes: string[]
     if (el.matches?.("input[type=file]")) return;
     if (el.matches?.("select")) { const s = el as unknown as HTMLSelectElement; return donner("choisir", el, net(s.selectedOptions[0]?.textContent)); }
     if (genreDe(el) === "case") return donner("cocher", el, el.checked ? "oui" : "non");
-    if (estTexte(el)) donner("ecrire", el, el.value, el.type === "date" ? { iso: true } : {});
+    if (estTexte(el)) donner("ecrire", el, el.value, el.type === "date" ? { iso: true } : el.type === "number" ? { nombre: true } : {});
   };
   const sortie = (e: Event) => { const el = e.composedPath()[0] as HTMLElement; if (vrai(e) && el.isContentEditable) donner("ecrire", el, el.innerText.trim()); };
   const clic = (e: Event) => {
@@ -147,6 +147,12 @@ export function enregistrer(doc: Document, recevoir: (g: Geste, lignes: string[]
     if (!simule) donner("ecrire", dernier, lireChamp(dernier), iso ? { iso } : {}); // en démonstration, l'événement suffit
     dernier.focus({ preventScroll: true });
     return lireChamp(dernier) !== "";
+  }, choisir(el, rang) {
+    if (!el.options[rang] || el.options[rang].disabled) return;
+    el.focus({ preventScroll: true });
+    el.selectedIndex = rang;
+    annoncer(el);
+    if (!simule) donner("choisir", el, net(el.selectedOptions[0]?.textContent));
   } };
 }
 
@@ -177,13 +183,19 @@ function montrer(el: HTMLElement) {
   Object.assign(main.style, { transform: `translate(${b.left - 5}px,${b.top - 5}px)`, width: `${b.width + 10}px`, height: `${b.height + 10}px` });
 }
 
+function centreDe(el: HTMLElement) {
+  const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  return { x, y, libre: el.contains(el.ownerDocument.elementFromPoint(x, y)) };
+}
+
 type Fenetre = Window & typeof globalThis;
+const annoncer = (el: HTMLElement) => { const f = el.ownerDocument.defaultView as Fenetre; for (const type of ["input", "change"]) el.dispatchEvent(new f.Event(type, { bubbles: true, composed: true })); };
 /** Le réglage d'origine du navigateur : les sites faits avec React ou Vue voient alors le changement. */
 function ecrireDans(el: HTMLElement, v: string) {
   const f = el.ownerDocument.defaultView as Fenetre;
   if (el.isContentEditable) el.textContent = v;
   else Object.getOwnPropertyDescriptor((el.matches("textarea") ? f.HTMLTextAreaElement : f.HTMLInputElement).prototype, "value")!.set!.call(el, v);
-  for (const type of ["input", "change"]) el.dispatchEvent(new f.Event(type, { bubbles: true, composed: true }));
+  annoncer(el);
   if (el.isContentEditable) el.blur();
 }
 const lireChamp = (el: HTMLElement) => (el.matches("select") ? net((el as HTMLSelectElement).selectedOptions[0]?.textContent) : genreDe(el) === "case" ? ((el as HTMLInputElement).checked ? "oui" : "non") : "value" in el ? String((el as HTMLInputElement).value) : el.innerText.trim());
@@ -193,7 +205,7 @@ export async function faire(doc: Document, g: Pick<Geste, "type" | "repere" | "v
   const libelle = libelleDe(el), vue = doc.defaultView!;
   montrer(el);
   await pause(o.rythme ?? 250);
-  if (o.seulementViser) return { libelle, retrouve };
+  if (o.seulementViser) return { libelle, retrouve, centre: centreDe(el) };
   if (g.type === "cliquer") { if (el.matches("a[target]")) el.removeAttribute("target"); el.click(); return { libelle, retrouve }; }
   if (g.type === "entree") {
     const k = { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true };
@@ -207,7 +219,7 @@ export async function faire(doc: Document, g: Pick<Geste, "type" | "repere" | "v
     const s = el as HTMLSelectElement, i = [...s.options].findIndex((x) => net(x.textContent).toLowerCase() === g.valeur.toLowerCase());
     if (i < 0) throw new Error(`« ${g.valeur} » n'est pas dans la liste « ${libelle} ».`);
     s.selectedIndex = i;
-    for (const type of ["input", "change"]) el.dispatchEvent(new (vue as Fenetre).Event(type, { bubbles: true, composed: true }));
+    annoncer(el);
   } else ecrireDans(el, g.valeur);
   return { libelle, retrouve };
 }

@@ -156,6 +156,7 @@ function Ailleurs({ fermer }: { fermer: () => void }) {
     <div className="volet ailleurs">
       <h2>Sur vos vrais sites</h2>
       <p>Une page web n&apos;a pas le droit de toucher aux autres sites, et c&apos;est une bonne règle. Pour travailler dans vos logiciels, Paraphe s&apos;installe dans Chrome, à côté de la page.</p>
+      <p>Si Paraphe tourne sur votre ordinateur, <Link href="/navigateur">ouvrez votre site directement ici</Link>, sans rien installer.</p>
       <a className="encre" href="/extension/paraphe-extension.zip" download>Télécharger l&apos;extension</a>
       <ol>
         <li>Décompressez le fichier dans un dossier que vous gardez.</li>

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const PAGES = [
-  ["/montrer", "Montrer", "Une tâche faite une fois, il la refait"], ["/routines", "Routines", "Factures, devis et rendez-vous de la journée"],
+  ["/montrer", "Montrer", "Une tâche faite une fois, il la refait"], ["/navigateur", "Navigateur", "Un vrai site ouvert ici, et vos flows"], ["/routines", "Routines", "Factures, devis et rendez-vous de la journée"],
   ["/atelier", "Atelier", "Demander avec des mots, ou depuis un Excel"], ["/gains", "Gains", "Combien d'heures, combien d'euros"],
   ["/verifier", "Vérifier", "Savoir si une preuve a été modifiée"], ["/dossier", "Projet", "Quatre semaines pour le mettre en place"],
 ] as const;

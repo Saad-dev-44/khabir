@@ -13,4 +13,10 @@ export function lireGardee(v: unknown): Gardee | null {
   if (![t.depart, t.source?.page ?? "/"].every((u) => /^(https?:\/\/|\/(?!\/))/.test(u))) return null;
   return { id: g.id, tache: t, faites: g.faites.filter(texte), seul: g.seul === true, heure: /^([01]\d|2[0-3]):[0-5]\d$/.test(g.heure ?? "") ? g.heure : null, dernier: g.dernier ?? null };
 }
-
+/** Le prochain « 08:30 », aujourd'hui ou demain. */
+export function prochain(heure: string, maintenant = new Date()): number {
+  const [h, m] = heure.split(":").map(Number) as [number, number], d = new Date(maintenant);
+  d.setHours(h, m, 0, 0);
+  if (d <= maintenant) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}

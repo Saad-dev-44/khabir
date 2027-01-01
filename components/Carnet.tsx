@@ -1,11 +1,12 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ETATS, dire } from "@/lib/gestes/dire";
 import type { Geste, TableauLu } from "@/lib/gestes/page";
 import { type Demande, type Etape, type Forme, type Rangee, type Reponse, type Tache, apprendre, cleDe, colonnesDe, enClair, enRangees, nomDe, ranger, refaire, verifierTache } from "@/lib/gestes/tache";
 import type { Armoire, Gardee } from "@/lib/gestes/gardee";
 import { type Terrain, nouvelles } from "@/lib/gestes/terrain";
-import { type EtatLigne, type Resultat, resumer } from "@/lib/moteur";
+import { type Resultat, resumer } from "@/lib/moteur";
 import type { Constat } from "@/lib/proces-verbal";
 import { insecable } from "@/lib/recette";
 import Signature from "./Signature";
@@ -14,21 +15,8 @@ export interface Depart { tableau: TableauLu; source: Tache["source"]; depart: s
 export interface Fini { gardee: Gardee; resultats: Resultat[]; constat: Constat; message: string }
 type Phase = "accueil" | "montre" | "compris" | "refait" | "fini";
 interface Brouillon { tableau: TableauLu; rangees: Rangee[]; exemple: number; source: Tache["source"]; depart: string }
-const ETATS: Record<EtatLigne, string> = { faite: "Faite", deja: "Déjà là", passee: "Passée", incomplete: "Incomplète", a_verifier: "À vérifier", echec: "Échec" };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const pluriel = (n: number, un: string, des: string) => `${n} ${n > 1 ? des : un}`;
-
-function dire(g: Geste): string {
-  const nom = `« ${g.repere.libelle || "sans nom"} »`;
-  switch (g.type) {
-    case "ecrire": return `Écrire dans ${nom}`;
-    case "choisir": return `Choisir dans ${nom}`;
-    case "cocher": return `${g.valeur === "oui" ? "Cocher" : "Décocher"} ${nom}`;
-    case "entree": return `Appuyer sur Entrée dans ${nom}`;
-    case "secret": return `Vous laisser taper ${nom}`;
-    default: return `Cliquer sur ${nom}`;
-  }
-}
 
 /** Le carnet de Paraphe : il regarde une fois, dit ce qu'il a compris, puis refait. Le même ici et dans l'extension. */
 export default function Carnet({ terrain, armoire, paraphe, accueil, enPhase, montrerPourMoi, surSigne, surFini, apres, heures, auto, visite }: {

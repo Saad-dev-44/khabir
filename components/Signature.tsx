@@ -33,13 +33,13 @@ export default function Signature({ demande: d, decision, trancher, paraphe }: {
   return (
     <section className="bon" aria-labelledby="bon-titre">
       <h3 id="bon-titre" ref={titre} tabIndex={-1}>Puis-je {d.action} ?</h3>
-      <p className="bon-rang">{d.nom}, ligne {d.rang} sur {d.total}</p>
+      <p className="bon-rang">{d.nom}{d.total > 1 && `, ligne ${d.rang} sur ${d.total}`}</p>
       {d.motif && <p className="bon-motif">{d.motif}</p>}
       <dl>{d.contenu.map((c) => <div key={c.libelle}><dt>{c.libelle}</dt><dd className={c.long ? "long" : ""}>{c.valeur || "(vide)"}</dd></div>)}</dl>
       <p className="bon-rang">Bouton visé : «&nbsp;{d.bouton}&nbsp;»</p>
       <div className="bon-actions">
         <button type="button" className="encre" onClick={() => trancher("signer")}>Signer</button>
-        <button type="button" onClick={() => trancher("passer")}>Passer cette ligne</button>
+        <button type="button" onClick={() => trancher("passer")}>{d.total > 1 ? "Passer cette ligne" : "Ne pas le faire"}</button>
         {reste > 0 && <button type="button" onClick={() => trancher("tout_signer")}>{reste === 1 ? "Signer aussi la suivante" : `Signer aussi les ${reste} suivantes`}</button>}
       </div>
     </section>

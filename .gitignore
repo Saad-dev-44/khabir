@@ -8,3 +8,5 @@ next-env.d.ts
 e2e/captures
 extension/dist
 public/extension
+.paraphe
+.DS_Store

@@ -8,7 +8,7 @@ import { type Fait, type Geste, LONGUEUR, type Repere, type TableauLu } from "./
 export const TOUTES = ["tel", "nombre", "point", "nombre2", "point2", "iso"] as const;
 export type Forme = (typeof TOUTES)[number];
 export type Morceau = string | { colonne: string; forme: Forme };
-export interface Etape { geste: Geste; valeur: Morceau[]; ligne: Morceau[]; /** Rien ne part sans accord avant ce geste. */ accord: boolean }
+export interface Etape { geste: Geste; valeur: Morceau[]; ligne: Morceau[]; /** Le nom du bouton, quand il contient une valeur qui change : un client trouvé par une recherche. */ libelle?: Morceau[]; /** Rien ne part sans accord avant ce geste. */ accord: boolean }
 export interface Tache { version: 1; titre: string; depart: string; etapes: Etape[]; preuve: Morceau[]; /** Page et titre du tableau, pour le relire plus tard. */ source: { page: string; titre: string } | null; colonnes: string[] }
 export type Rangee = Record<string, string>;
 
@@ -70,8 +70,8 @@ export function ranger(gestes: readonly Geste[]): Geste[] {
     return [...s, g];
   }, []);
 }
-const ENGAGE = /\b(pay\w*|virement\w*|supprim\w*|effac\w*|delete|remove|envoy\w*|send|publi\w*|command\w*|achet\w*|buy|order|confirm\w*|valid\w*|submit|sign\w*)\b/;
-export const estGrave = (libelle: string) => /\b(pay\w*|virement\w*|transfer\w*|supprim\w*|effac\w*|delete|remove|achet\w*|buy|resili\w*)\b/.test(normaliser(libelle));
+export const ENGAGE = /\b(pay\w*|virement\w*|supprim\w*|effac\w*|delete|remove|envoy\w*|send|publi\w*|command\w*|achet\w*|buy|order|confirm\w*|valid\w*|submit|sign\w*)\b/;
+export const estGrave = (libelle: string) => /\b(pay\w*|virement\w*|transfer\w*|supprim\w*|effac\w*|delete|remove|achet\w*|buy|resili\w*|commander|commandez|checkout|place (your )?order)\b/.test(normaliser(libelle)) || /حذف|دفع|شراء|اشتر|تحويل/.test(libelle);
 
 export function apprendre(o: { gestes: readonly Geste[]; exemple: Rangee; depart: string; avant: readonly string[]; apres: readonly string[]; /** Toutes les lignes : la preuve doit les distinguer. */ rangees: readonly Rangee[]; source: Tache["source"]; titre: string }): Tache {
   const gestes = ranger(o.gestes);
@@ -84,7 +84,7 @@ export function apprendre(o: { gestes: readonly Geste[]; exemple: Rangee; depart
   return { version: 1, titre: o.titre, depart: o.depart, etapes, preuve: trouverPreuve(o.avant, o.apres, o.exemple, o.rangees), source: o.source, colonnes: Object.keys(o.exemple) };
 }
 /** « Dossier 48213 créé pour [Client] » : 48213 changera la prochaine fois. On ne garde que le morceau qui se répétera. */
-function sansHasard(m: Morceau[]): Morceau[] {
+export function sansHasard(m: Morceau[]): Morceau[] {
   const bouts: Morceau[][] = [[]];
   for (const x of m.flatMap((y): (Morceau | null)[] => (typeof y === "string" ? y.split(/(\S*\d\S*)/).map((z) => (/\d/.test(z) ? null : z)) : [y]))) { if (x === null) bouts.push([]); else if (x) bouts.at(-1)!.push(x); }
   const poids = (b: Morceau[]) => colonnesDe(b).length * 1000 + enClair(b).trim().length;
@@ -158,7 +158,7 @@ export async function refaire(t: Tache, rangees: readonly Rangee[], o: Suivi): P
       let fini: "passee" | "deja" | null = null;
       for (const [k, e] of t.etapes.entries()) {
         stop();
-        const g = { ...e.geste, valeur: remplir(e.valeur, r).texte, repere: { ...e.geste.repere, ligne: e.ligne.length ? remplir(e.ligne, r).texte : "" } };
+        const g = { ...e.geste, valeur: remplir(e.valeur, r).texte, repere: { ...e.geste.repere, ligne: e.ligne.length ? remplir(e.ligne, r).texte : "", ...(e.libelle && { libelle: remplir(e.libelle, r).texte }) } };
         if (g.type === "secret") { o.surLigne(i, nom, "J'attends votre mot de passe"); await o.secret(g.repere.libelle); continue; }
         if (e.accord) {
           avant = await compter();
@@ -188,7 +188,8 @@ export async function refaire(t: Tache, rangees: readonly Rangee[], o: Suivi): P
           accord = { heure: new Date().toISOString(), lot };
           clique = true;
         }
-        o.surLigne(i, nom, { ecrire: `J'écris « ${g.repere.libelle} »`, choisir: `Je choisis « ${g.repere.libelle} »`, cocher: `Je coche « ${g.repere.libelle} »`, cliquer: `Je clique sur « ${g.repere.libelle} »`, entree: "Je valide" }[g.type]);
+        if (e.libelle) { const v = await o.poste.faire(g, { rythme: 0, seulementViser: true }); if (v.retrouve) throw new Error(`Je ne retrouve pas « ${g.repere.libelle} », seulement « ${v.libelle} ».`); }
+        o.surLigne(i, nom, { ecrire: `J'écris « ${g.repere.libelle} »`, choisir: `Je choisis « ${g.repere.libelle} »`, cocher: `Je coche « ${g.repere.libelle} »`, cliquer: `Je clique sur « ${g.repere.libelle} »`, entree: "Je valide", aller: "J'ouvre la page" }[g.type]);
         const { libelle, retrouve } = await o.poste.faire(g, { rythme: o.rythme() });
         if (retrouve && !e.accord && !acceptes.has(libelle)) change ??= `Le site a changé : « ${g.repere.libelle} » s'appelle maintenant « ${libelle} ». Vérifiez que tout est à sa place.`;
         if (g.type === "ecrire" || g.type === "choisir") contenu.push({ libelle: g.repere.libelle, valeur: g.valeur, repere: g.repere, trouve: libelle });
@@ -197,10 +198,11 @@ export async function refaire(t: Tache, rangees: readonly Rangee[], o: Suivi): P
       if (fini === "passee") { finir("passee", "vous avez choisi de passer cette ligne."); continue; }
       if (fini === "deja") { finir("deja", "déjà présente sur le site, pas de doublon."); continue; }
       const signe = Object.fromEntries(contenu.map((c) => [c.libelle, c.valeur]));
+      if (!clique && !attendu) { finir("faite", "toutes les étapes sont faites.", { contenu: signe }); faites.add(cle); rates = 0; continue; }
       let vu = false;
       for (const fin = Date.now() + (o.patience ?? 6000); attendu && !vu && Date.now() < fin && !o.signal.aborted;) { vu = await compter().then((n) => n > avant, () => false); if (!vu) await pause(150); }
       if (vu) { finir("faite", "fait, et retrouvé sur le site.", { accord, contenu: signe }); faites.add(cle); rates = 0; doute = false; continue; }
-      finir("a_verifier", attendu ? "j'ai cliqué, mais je ne vois pas la confirmation. À vérifier avant de recommencer." : "j'ai cliqué, mais je n'ai pas appris à reconnaître la confirmation. À vérifier.", { accord, contenu: signe });
+      finir("a_verifier", !clique ? "les étapes sont faites, mais je ne vois pas la confirmation attendue." : attendu ? "j'ai cliqué, mais je ne vois pas la confirmation. À vérifier avant de recommencer." : "j'ai cliqué, mais je n'ai pas appris à reconnaître la confirmation. À vérifier.", { accord, contenu: signe });
       lot = false; doute = true;
       if (++rates >= 2) return { resultats, arrete: true, message: "Deux lignes de suite sans confirmation : je m'arrête. Regardez le site, puis montrez-moi de nouveau." };
     } catch (e) {

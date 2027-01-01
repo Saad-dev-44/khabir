@@ -1,6 +1,6 @@
-/** Minuscules, sans accents ni ponctuation, espaces simples. */
+/** Minuscules, sans accents ni ponctuation, espaces simples. Toutes les écritures : deux noms arabes restent différents. */
 export function normaliser(t: string): string {
-  return t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9@.]+/g, " ").trim();
+  return t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/œ/g, "oe").replace(/[^\p{L}\p{N}@.]+/gu, " ").trim();
 }
 
 /** « 1 248,50 € » -> 1248.5 ; null si ce n'est pas un nombre. */

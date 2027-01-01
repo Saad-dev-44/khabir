@@ -7,6 +7,7 @@ Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 | Page | Ce qu'on y fait |
 |---|---|
 | `/` | Traverser une ville de papier, signer dedans avec le stylo géant, voir ce que la ville était |
+| `/navigateur` | Ouvrir un vrai site dans la page, enregistrer ce qu'on y fait, le refaire d'un clic, depuis un Excel ou chaque jour |
 | `/montrer` | Faire une tâche une seule fois dans un site, et le laisser faire les autres lignes, puis celles du lendemain |
 | `/routines` | Signer ses limites et le laisser traiter une journée de mails : factures, relances, rendez-vous |
 | `/atelier` | Faire travailler Paraphe sur un dossier ou sur son propre tableau |
@@ -14,6 +15,26 @@ Toutes les données sont inventées. Rien n'est envoyé pour de vrai.
 | `/verifier` | Dire si un procès-verbal a été modifié |
 | `/dossier` | Lire le projet : pilote de quatre semaines, examen de l'assistant, risques |
 
+
+## Navigateur
+
+On colle un lien, le site s'ouvre dans la page. Chaque étape est notée, avec la question « Enregistrer ce flow ? ». Un flow se relance d'un clic, avec d'autres valeurs, avec les lignes d'un fichier Excel, ou chaque jour à une heure choisie.
+
+- **Seulement sur votre ordinateur.** Le serveur pilote Google Chrome, qui doit être installé, sans fenêtre et avec un profil à part. `npm run dev` et `npm start` n'écoutent que sur `127.0.0.1` ; les routes refusent tout autre ordinateur et tout autre site, et s'éteignent sur Vercel ou avec `PARAPHE_NAVIGATEUR=non`. La page montre alors une capture et comment l'installer.
+- **Dans `.paraphe/`**, ignoré par git : les flows, et le profil Chrome avec les connexions ouvertes. Ce dossier donne accès à ces comptes : ne le partagez pas. `PARAPHE_DOSSIER` le place ailleurs.
+- **Secrets** : mots de passe, codes et cartes ne sont jamais gardés ; au passage, il s'arrête et vous laisse taper. Les autres valeurs écrites sont gardées en clair.
+- **Accords** : il demande avant ce qui enregistre ou envoie, sauf si vous l'avez délégué, et toujours pour payer, commander ou supprimer.
+- **Chaque jour** : Paraphe doit tourner et l'ordinateur être éveillé. S'il attend une signature, il attend votre retour.
+
+Pas encore couverts : les cadres (`iframe`) d'un site, l'envoi et le téléchargement de fichiers. Certains sites refusent les navigateurs automatisés ou l'interdisent dans leurs conditions ; Paraphe ne cherche pas à se cacher.
+
+| Fichier | Rôle |
+|---|---|
+| `lib/navigateur/chrome.ts` | Chrome : image, souris, clavier, fenêtres, gestes refaits |
+| `lib/navigateur/page.ts` | Ce qui est injecté dans les sites, hors de leur vue. Après un changement ici ou dans `lib/gestes/page.ts` : `node scripts/navigateur.mjs` |
+| `lib/navigateur/flow.ts` | Des étapes au flow : valeurs demandées, accords, preuve |
+| `lib/navigateur/service.ts` | L'état, les passages, l'heure quotidienne |
+| `lib/navigateur/garde.ts` | Qui a le droit de commander ce navigateur |
 
 ## Montrer une fois
 
@@ -137,11 +158,11 @@ npm run build
 npm run e2e
 ```
 
-`npm run e2e` a besoin de `npm run build` avant, et de Chromium (`npx playwright install chromium`). Il utilise un faux serveur Claude : aucun appel payant.
+`npm run e2e` a besoin de `npm run build` avant, de Chromium (`npx playwright install chromium`) et de Google Chrome pour la page Navigateur. Il utilise un faux serveur Claude : aucun appel payant.
 
 ## Limites
 
-- L'atelier et la page Montrer travaillent sur des sites d'entraînement. Sur de vrais sites, c'est l'extension, dans le Chrome de la personne. Pour travailler ordinateur éteint, il faut un navigateur côté serveur, avec comptes et journal conservé.
+- L'atelier et la page Montrer travaillent sur des sites d'entraînement. Sur de vrais sites, c'est la page Navigateur, ou l'extension dans le Chrome de la personne. Pour travailler ordinateur éteint, il faut un navigateur côté serveur, avec comptes et journal conservé.
 - Certains sites interdisent l'automatisation dans leurs conditions : à vérifier avant.
 - Le nombre de demandes à Claude est compté en mémoire, par instance du serveur.
 - L'assistant local comprend peu de tournures.
